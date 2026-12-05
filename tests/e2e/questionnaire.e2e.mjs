@@ -1,6 +1,6 @@
-// Browser walkthrough of the questionnaire paths at 390 × 844.
+// Browser walkthrough of the questionnaire paths at 390 × 844 (or 1280 × 800 with --desktop).
 // Needs Playwright with Chromium installed (not a project dependency).
-// Run: node tests/e2e/questionnaire.e2e.mjs [--shots <dir>]
+// Run: node tests/e2e/questionnaire.e2e.mjs [--desktop] [--shots <dir>]
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -12,6 +12,8 @@ const { chromium } = require('playwright');
 
 const hy = JSON.parse(readFileSync(new URL('../../content/i18n/hy.json', import.meta.url), 'utf8'));
 const t = (k) => { if (!(k in hy)) throw new Error('missing key ' + k); return hy[k]; };
+// --desktop runs every scenario at 1280 × 800 instead of a 390 × 844 phone
+const DESKTOP = process.argv.includes('--desktop');
 const shotsIdx = process.argv.indexOf('--shots');
 const SHOTS = shotsIdx > -1 ? process.argv[shotsIdx + 1] : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -154,7 +156,9 @@ const typeSteps = {
 };
 
 async function run(browser, name, fn) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const context = await browser.newContext(DESKTOP
+    ? { viewport: { width: 1280, height: 800 } }
+    : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
