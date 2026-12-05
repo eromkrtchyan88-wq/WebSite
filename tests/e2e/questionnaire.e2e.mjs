@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { startStatic } from '../serve.mjs';
+import { startMock } from '../mock-apps-script.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -158,11 +159,19 @@ async function run(browser, name, fn) {
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // "Failed to load resource" is the browser's own log line for the simulated network failure
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_EMPTY_RESPONSE/.test(m.text())) errors.push(m.text()); });
   page.on('dialog', (d) => { errors.push('dialog opened: ' + d.message()); d.dismiss(); });
   const log = [];
   const H = helpers(page, log);
   try {
+    // point the site at the local mock Apps Script (another port = cross-origin, like Google)
+    await page.route('**/js/config.js', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.text()).replace("endpoint: ''", `endpoint: '${MOCK.endpoint}'`);
+      await route.fulfill({ response: res, body });
+    });
+    MOCK.env.mailFails = false; MOCK.env.networkDown = false; MOCK.env.delayMs = 0; MOCK.env.mails.length = 0;
     await page.goto(BASE + '?utm_source=instagram&utm_campaign=test&utm_content=post1');
     await fn(H, page, log);
     assert.deepEqual(errors, []);
@@ -188,7 +197,105 @@ async function checkResultSimple(page, fee) {
   assert.equal(await page.textContent('h1'), t('result.fee').replace('{fee}', fmt(fee)));
 }
 
+const READY = {
+  type: 'house', land: { value: 600, flag: null }, start: '6m', budget: { value: 60000000, currency: 'AMD', flag: null },
+  landStage: 'own', location: { region: 'kotayk', community: 'Ծաղկաձոր' }, area: { value: 220, flag: null }, floors: 2,
+  'rooms@house': { counts: { bedroom: 3 } }, 'typeA@house': 4, 'typeB@house': 'yes', bathrooms: 2,
+  roof: 'flat', windows: 'yes', garage: 'one', pool: 'no', terrace: 'no', prefs: 'skip', payment: 'half'
+};
+
+async function openResult(page, H, answers) {
+  await page.evaluate((a) => localStorage.setItem('design-questionnaire.v1', JSON.stringify({
+    v: 1, lang: 'hy', screen: 'result', answers: a, utm: { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' }
+  })), answers);
+  await page.reload();
+  await H.expectScreen('result');
+  await page.click('#send');
+  await H.expectScreen('contact');
+}
+
+const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v1')));
+
 const scenarios = [
+  ['contact: WhatsApp, phone validation, send, confirmation', async (H, page) => {
+    await openResult(page, H, READY);
+    // no name field, no pre-filled method
+    assert.equal(await page.locator('input[autocomplete="name"], input[name="name"]').count(), 0);
+    assert.ok(await page.locator('#submit').isDisabled());
+    await page.getByRole('button', { name: t('contact.method.whatsapp'), exact: true }).click();
+    assert.equal(await page.inputValue('#code'), '+374');
+    assert.equal(await page.locator('#email').count(), 0, 'exactly one field');
+    await page.fill('#phone', '77 1234');
+    await page.click('#submit');
+    assert.ok(await page.getByText(t('contact.errPhone')).isVisible());
+    assert.equal(await page.textContent('#submit'), t('contact.send'), 'button text never changes');
+    assert.equal(MOCK.env.mails.length, 0);
+    await page.fill('#phone', '77 123456');
+    assert.ok(!(await page.getByText(t('contact.errPhone')).isVisible()), 'error clears when valid');
+    await page.click('#submit');
+    await H.expectScreen('confirm');
+    assert.equal(await page.textContent('h1'), t('confirm.title'));
+    assert.ok(await page.getByText(t('gift.note')).isVisible(), 'house: gift line on confirmation');
+    assert.equal(MOCK.env.mails.length, 1);
+    const mail = MOCK.env.mails[0];
+    assert.equal(mail.subject, 'Նոր հայտ · Առանձնատուն · 7 000 դրամ/մ² · WhatsApp');
+    assert.ok(mail.body.includes('Կապի միջոց: WhatsApp · +374 77123456'));
+    assert.ok(mail.body.includes('utm_source=instagram, utm_campaign=test, utm_content=post1'));
+    assert.ok(mail.body.includes('Ինտերֆեյսի լեզու: ՀՅ'));
+    const s = await stored(page);
+    assert.deepEqual(s.answers, {}, 'answers cleared after success');
+    // reload stays on confirmation; new request starts over
+    await page.reload(); await H.expectScreen('confirm');
+    await page.click('#new-request'); await H.expectScreen('type');
+  }],
+  ['contact: email for a summer house, country code editable for phone', async (H, page) => {
+    await openResult(page, H, { ...READY, type: 'summer', 'rooms@summer': {}, 'typeA@summer': ['summer'], 'typeB@summer': 2 });
+    await page.getByRole('button', { name: t('contact.method.viber'), exact: true }).click();
+    await page.fill('#code', '+7'); await page.fill('#phone', '916 123 45 67');
+    await page.getByRole('button', { name: t('contact.method.email'), exact: true }).click();
+    assert.equal(await page.locator('#phone').count(), 0, 'switching method shows only the email field');
+    await page.fill('#email', 'client@mail');
+    await page.click('#submit');
+    assert.ok(await page.getByText(t('contact.errEmail')).isVisible());
+    await page.fill('#email', 'client@mail.ru');
+    await page.click('#submit');
+    await H.expectScreen('confirm');
+    assert.ok(!(await page.textContent('main')).includes(t('gift.note')), 'summer house: no gift');
+    assert.equal(MOCK.env.mails[0].subject, 'Նոր հայտ · Ամառանոց · 7 000 դրամ/մ² · Էլ․ փոստ');
+    assert.ok(MOCK.env.mails[0].body.includes('Նվերի իրավունք: Ոչ'));
+    await page.click('#home'); await H.expectScreen('type');
+  }],
+  ['send failure shows the error, keeps answers, retry works', async (H, page) => {
+    await openResult(page, H, READY);
+    MOCK.env.mailFails = true;
+    await page.getByRole('button', { name: t('contact.method.call'), exact: true }).click();
+    await page.fill('#phone', '091234567');
+    await page.click('#submit');
+    await page.waitForSelector('#send-error');
+    assert.equal(await page.textContent('#send-error'), t('contact.failed'));
+    assert.equal(await page.textContent('#retry'), t('contact.retry'));
+    assert.equal(await page.getAttribute('[data-screen]', 'data-screen'), 'contact');
+    const s = await stored(page);
+    assert.equal(s.answers.type, 'house'); assert.equal(s.answers.contact.phone, '091234567');
+    // network down too
+    MOCK.env.mailFails = false; MOCK.env.networkDown = true;
+    await page.click('#retry');
+    await page.waitForSelector('#retry:not([disabled])');
+    assert.ok(await page.locator('#send-error').isVisible());
+    MOCK.env.networkDown = false;
+    await page.click('#retry');
+    await H.expectScreen('confirm');
+    assert.equal(MOCK.env.mails.length, 1);
+    assert.ok(MOCK.env.mails[0].body.includes('Զանգ · +374 91234567'));
+  }],
+  ['contact "Հետ" returns to the result with everything kept', async (H, page) => {
+    await openResult(page, H, READY);
+    await page.getByRole('button', { name: t('contact.method.telegram'), exact: true }).click();
+    await page.fill('#phone', '55 555555');
+    await H.back(); await H.expectScreen('result');
+    await page.click('#send'); await H.expectScreen('contact');
+    assert.equal(await page.inputValue('#phone'), '55 555555');
+  }],
   ['no land plot skips 5 and 6', async (H, page, log) => {
     await start(H, page, 'type.house');
     await H.expectScreen('land'); await H.tap('q.land.none'); await H.next();
@@ -329,10 +436,13 @@ const scenarios = [
 ];
 
 const server = await startStatic(PORT);
+const MOCK = await startMock(8792);
 const browser = await chromium.launch();
 let failed = 0;
 for (const [name, fn] of scenarios) if (!(await run(browser, name, fn))) failed += 1;
 await browser.close();
 server.close();
+MOCK.server.close();
+assert.equal(MOCK.env.preflights, 0, 'no CORS preflight was sent');
 console.log(failed ? `\n${failed} scenario(s) failed` : '\nall scenarios passed');
 process.exit(failed ? 1 : 0);

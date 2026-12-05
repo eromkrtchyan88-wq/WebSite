@@ -67,11 +67,3 @@ export function renderResult(ctx) {
       h('button', { type: 'button', class: 'btn btn-ghost btn-block', onclick: () => ctx.goTo('payment') }, t('nav.back'))),
     h('div', { class: 'nav-skip' }, restartArea));
 }
-
-// Contact screen comes in stage 4.
-export function renderContact(ctx) {
-  return h('section', { class: 'screen', 'data-screen': 'contact' },
-    h('h1', { tabindex: '-1' }, '…'),
-    h('div', { class: 'nav' },
-      h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => ctx.goTo('result') }, ctx.t('nav.back'))));
-}

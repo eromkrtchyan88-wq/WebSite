@@ -4,7 +4,9 @@ import * as flow from './flow.js';
 import { loadState, saveState, clearState, readUtm, detectDevice } from './state.js';
 import { createI18n } from './i18n.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
-import { renderResult, renderContact } from './result.js';
+import { renderResult } from './result.js';
+import { renderContact, renderConfirm, getContact } from './contact.js';
+import { buildPayload, sendRequest } from './submit.js';
 
 const AFTER_RESULT = ['contact', 'confirm'];
 
@@ -48,6 +50,8 @@ function makeCtx(spec) {
     goTo,
     setLang,
     restart,
+    submit,
+    goHome,
     getState: () => state,
     device: detectDevice(navigator)
   };
@@ -61,6 +65,8 @@ function render(opts = {}) {
     main = renderResult(makeCtx(null));
   } else if (state.screen === 'contact') {
     main = renderContact(makeCtx(null));
+  } else if (state.screen === 'confirm') {
+    main = renderConfirm(makeCtx(null));
   } else {
     const base = flow.findScreen(content, state.screen);
     const spec = base && flow.resolveScreen(content, base, state.answers);
@@ -100,6 +106,41 @@ async function setLang(lang) {
   state.lang = lang;
   save();
   render({ keepScroll: true, focus: `.lang-btn[lang="${lang}"]` });
+}
+
+async function submit(contactValue, honeypot) {
+  view.sending = true;
+  view.failed = false;
+  render({ keepScroll: true, focusTitle: false });
+  let res = { ok: false };
+  let payload = null;
+  try {
+    const hy = await createI18n('hy');
+    payload = buildPayload(content, state.answers, hy, {
+      lang: state.lang, utm: state.utm, device: detectDevice(navigator),
+      method: getContact(state.answers).method, contact: contactValue, honeypot
+    });
+    res = await sendRequest(CONFIG.endpoint, payload);
+  } catch (e) {
+    console.error(e);
+  }
+  view.sending = false;
+  if (res.ok) {
+    // success: clear the answers, remember only what the confirmation screen needs
+    state = { v: 1, lang: state.lang, utm: state.utm, screen: 'confirm', confirmGift: !!payload.gift, requestId: res.id, answers: {} };
+    view = {};
+    clearState(CONFIG.storageKey);
+    save();
+    render();
+  } else {
+    view.failed = true;
+    render({ keepScroll: true, focus: '#retry' });
+  }
+}
+
+function goHome() {
+  restart();
+  if (CONFIG.homeUrl) window.location.assign(CONFIG.homeUrl);
 }
 
 function restart() {
