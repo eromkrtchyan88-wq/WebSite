@@ -169,10 +169,12 @@ async function run(browser, name, fn) {
   const log = [];
   const H = helpers(page, log);
   try {
+    // never reach the real Apps Script from tests (it would email the owner)
+    await page.route(/script\.google(usercontent)?\.com/, (route) => { errors.push('real Apps Script contacted'); return route.abort(); });
     // point the site at the local mock Apps Script (another port = cross-origin, like Google)
     await page.route('**/js/config.js', async (route) => {
       const res = await route.fetch();
-      const body = (await res.text()).replace("endpoint: ''", `endpoint: '${MOCK.endpoint}'`);
+      const body = (await res.text()).replace(/endpoint: '[^']*'/, `endpoint: '${MOCK.endpoint}'`);
       await route.fulfill({ response: res, body });
     });
     MOCK.env.mailFails = false; MOCK.env.networkDown = false; MOCK.env.delayMs = 0; MOCK.env.mails.length = 0;

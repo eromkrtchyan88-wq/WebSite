@@ -1,7 +1,7 @@
 // Site configuration. This is the only file you need to edit after deploying the Apps Script.
 export const CONFIG = {
   // Google Apps Script web app URL (ends with /exec). See apps-script/README.md.
-  endpoint: '',
+  endpoint: 'https://script.google.com/macros/s/AKfycbxBgF183acp-5ycCwcClwPoVG7nKe5e3MzdFNlM1yLpgd8vpI6VB8BoarMsqaHhZgl5aA/exec',
 
   // Where the "Գլխավոր էջ" button on the confirmation screen leads.
   // Leave empty to restart the questionnaire from screen 1.
