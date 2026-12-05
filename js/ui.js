@@ -93,7 +93,7 @@ const bodies = {
           ctx.set(key, opt.value);
           if (opt.text) { ctx.rerender({ focus: '#opt-text' }); return; }
           buttons.forEach((b) => setPressed(b, b === btn));
-          if (spec.auto) ctx.advance(); else ctx.rerender();
+          if (spec.auto) ctx.advance(); else if (spec.options.some((o) => o.text)) ctx.rerender({ keepScroll: true }); else ctx.changed();
         }
       },
       h('span', { class: 'option-label' }, ctx.t(opt.label)),

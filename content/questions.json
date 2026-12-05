@@ -172,8 +172,30 @@
         { "value": "combined", "label": "q.furniture.combined" },
         { "value": "unknown", "label": "common.dontKnow" }
       ]
+    },
+    {
+      "id": "payment", "n": 22, "kind": "choice", "auto": false,
+      "title": "q.payment.title", "subtitle": "q.payment.subtitle", "nextLabel": "q.payment.see",
+      "options": [
+        { "value": "half", "label": "q.payment.half", "short": "q.payment.half.short" },
+        { "value": "three", "label": "q.payment.three" },
+        { "value": "custom", "label": "q.payment.custom" }
+      ]
     }
   ],
+
+  "result": {
+    "giftTypes": ["house"],
+    "giftIncluded": {
+      "intro": "result.giftIntro",
+      "items": ["gift.item.moodboard", "gift.item.furnitureDrawing", "gift.item.furnitureExamples",
+                "gift.item.materials", "gift.item.appliances", "gift.item.furnitureList", "gift.item.lighting"]
+    },
+    "designIncluded": {
+      "TODO": "Placeholder text, not final (spec section 4 / open item). Replace the items in content/i18n/*.json under design.item.*",
+      "items": ["design.item.architecture", "design.item.visualization", "design.item.engineering"]
+    }
+  },
 
   "types": {
     "house": {

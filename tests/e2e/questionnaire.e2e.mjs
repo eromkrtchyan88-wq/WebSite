@@ -45,13 +45,37 @@ async function commonTail(H, { prefs = true, skipOptional = false } = {}) {
   await H.expectScreen('pool'); await H.tap('common.no');
   await H.expectScreen('terrace'); await H.tap('q.terrace.yard');
   await H.expectScreen('prefs');
-  if (!prefs) { await H.tap('q.prefs.skip'); await H.expectScreen('result'); return; }
+  if (!prefs) { await H.tap('q.prefs.skip'); await payment(H); return; }
   await H.tap('q.prefs.yes');
   await H.expectScreen('cladding'); await H.tap('q.cladding.tuff');
   await H.expectScreen('style'); await H.tap('q.style.modern');
   await H.expectScreen('colors'); await H.tap('q.colors.warmNatural'); await H.tap('q.colors.accents'); await H.next();
   await H.expectScreen('furniture'); await H.tap('q.furniture.custom');
+  await payment(H);
+}
+
+async function payment(H) {
+  await H.expectScreen('payment');
+  assert.ok(await H.btn(t('q.payment.see')).isDisabled(), 'see-price disabled before choice');
+  await H.tap('q.payment.half');
+  await H.btn(t('q.payment.see')).click();
   await H.expectScreen('result');
+}
+
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+
+// Checks the one number, and that the gift appears only for "house".
+async function checkResult(page, { fee, from = false, gift }) {
+  const h1 = await page.textContent('h1');
+  const expected = (from ? t('result.feeFrom') : t('result.fee')).replace('{fee}', fmt(fee));
+  assert.equal(h1, expected);
+  const body = await page.textContent('main');
+  assert.equal(body.includes(t('gift.note')), gift, 'gift block visibility');
+  assert.equal(await page.locator('#gift-included').count(), gift ? 1 : 0);
+  assert.equal(await page.locator('#design-included').count(), gift ? 0 : 1);
+  assert.ok(body.includes(t('q.payment.half.short')));
+  // only one AMD/m² number on the page
+  assert.equal((body.match(/դրամ\/մ²/g) || []).length, 1);
 }
 
 const typeSteps = {
@@ -160,6 +184,10 @@ async function start(H, page, typeKey) {
   await H.tap(typeKey);
 }
 
+async function checkResultSimple(page, fee) {
+  assert.equal(await page.textContent('h1'), t('result.fee').replace('{fee}', fmt(fee)));
+}
+
 const scenarios = [
   ['no land plot skips 5 and 6', async (H, page, log) => {
     await start(H, page, 'type.house');
@@ -210,6 +238,8 @@ const scenarios = [
     await H.next();
     await typeSteps[type](H, page, {});
     await commonTail(H);
+    // windows yes (+1), garage (+1), pool no, terrace (+1) → 8000
+    await checkResult(page, { fee: 8000, gift: type === 'house' });
   }]),
   ['skip preferences and optional screens 11–12', async (H, page, log) => {
     await start(H, page, 'type.hotel');
@@ -221,8 +251,63 @@ const scenarios = [
     await typeSteps.hotel(H, page, { skipOptional: true });
     await commonTail(H, { prefs: false, skipOptional: true });
     assert.ok(!['cladding', 'style', 'colors', 'furniture'].some((s) => log.includes(s)));
-    // back from result goes to the preferences gate
+    await checkResult(page, { fee: 8000, gift: false });
+    // "Հետ" from the result goes to payment, then to the preferences gate
+    await H.back(); await H.expectScreen('payment');
     await H.back(); await H.expectScreen('prefs');
+  }],
+  ['"I don\'t know" gives "starting from"; change payment; restart', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.tap('q.land.none'); await H.next();
+    await H.expectScreen('start'); await H.tap('q.start.6m');
+    await H.expectScreen('budget'); await H.tap('q.budget.undecided'); await H.next();
+    await H.expectScreen('area'); await H.tap('common.dontKnow'); await H.next();
+    await H.expectScreen('floors'); await H.next();
+    await H.expectScreen('rooms'); await H.next();
+    await H.expectScreen('typeA'); await H.next();
+    await H.expectScreen('typeB'); await H.skip();
+    await H.expectScreen('bathrooms'); await H.skip();
+    await H.expectScreen('roof'); await H.tap('common.dontKnow');
+    await H.expectScreen('windows'); await H.tap('common.dontKnow');
+    await H.expectScreen('garage'); await H.tap('common.no');
+    await H.expectScreen('pool'); await H.tap('q.pool.indoor');
+    await H.expectScreen('terrace'); await H.tap('common.no');
+    await H.expectScreen('prefs'); await H.tap('q.prefs.skip');
+    await payment(H);
+    await checkResult(page, { fee: 7000, from: true, gift: true });
+    assert.ok((await page.textContent('main')).includes(t('result.noteFrom')));
+    // gift "what's included" opens in place
+    await page.click('#gift-included summary');
+    assert.ok(await page.getByText(t('gift.item.lighting')).isVisible());
+    // "Փոխել" returns to payment with the choice kept
+    await page.getByRole('button', { name: t('result.changePayment') }).click();
+    await H.expectScreen('payment');
+    await H.tap('q.payment.three'); await H.btn(t('q.payment.see')).click();
+    await H.expectScreen('result');
+    assert.ok((await page.textContent('main')).includes(t('result.payment').replace('{payment}', t('q.payment.three'))));
+    // restart asks first, cancel keeps everything
+    await page.click('#restart');
+    assert.ok(await page.getByText(t('result.restartConfirm')).isVisible());
+    await page.click('#restart-no');
+    await H.expectScreen('result');
+    await page.click('#restart'); await page.click('#restart-yes');
+    await H.expectScreen('type');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v1')));
+    assert.deepEqual(saved.answers, {});
+    assert.ok(saved.utm, 'UTM kept after restart');
+  }],
+  ['result is shown before any contact data; send button leads to contact', async (H, page) => {
+    await page.evaluate(() => localStorage.setItem('design-questionnaire.v1', JSON.stringify({
+      v: 1, lang: 'hy', screen: 'result',
+      answers: { type: 'summer', windows: 'yes', garage: 'two', pool: 'outdoor', terrace: 'roof', payment: 'custom' }
+    })));
+    await page.reload();
+    await H.expectScreen('result');
+    await checkResultSimple(page, 10000);
+    assert.equal(await page.locator('input').count(), 0, 'no input fields on the result screen');
+    assert.ok(!(await page.textContent('main')).includes(t('gift.note')), 'summer house gets no gift');
+    await page.click('#send');
+    await H.expectScreen('contact');
   }],
   ['reload keeps answers and screen; type switch keeps per-type rooms', async (H, page) => {
     await start(H, page, 'type.house');

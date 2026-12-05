@@ -8,9 +8,9 @@ const content = JSON.parse(readFileSync(new URL('../content/questions.json', imp
 const ids = (answers) => flow.path(content, answers).filter((id) => id !== flow.RESULT);
 const num = (answers) => ids(answers).map((id) => flow.findScreen(content, id).n).filter(Boolean);
 
-const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
-test('default path shows every screen 1–21 plus the preferences gate', () => {
+test('default path shows every screen 1–22 plus the preferences gate', () => {
   assert.deepEqual(num({ type: 'house' }), ALL);
   assert.ok(ids({ type: 'house' }).includes('prefs'));
 });
@@ -45,9 +45,10 @@ test('own / chosen land shows 6', () => {
 
 test('skipping preferences removes 18–21', () => {
   const a = { type: 'house', prefs: 'skip' };
-  assert.deepEqual(num(a), ALL.filter((n) => n < 18));
-  assert.equal(flow.nextScreenId(content, 'prefs', a), flow.RESULT);
-  assert.equal(flow.prevScreenId(content, flow.RESULT, a), 'prefs');
+  assert.deepEqual(num(a), ALL.filter((n) => n < 18 || n === 22));
+  assert.equal(flow.nextScreenId(content, 'prefs', a), 'payment');
+  assert.equal(flow.prevScreenId(content, 'payment', a), 'prefs');
+  assert.equal(flow.nextScreenId(content, 'payment', a), flow.RESULT);
 });
 
 test('back from 7 goes to 4 when there is no land', () => {
@@ -123,4 +124,11 @@ test('progress grows along the path and is 1 at the result', () => {
   assert.equal(flow.progress(content, 'type', a), 0);
   assert.ok(flow.progress(content, 'area', a) > flow.progress(content, 'land', a));
   assert.equal(flow.progress(content, flow.RESULT, a), 1);
+});
+
+test('payment (22) is required before the result', () => {
+  const s = flow.findScreen(content, 'payment');
+  assert.ok(!flow.isComplete(content, s, {}));
+  assert.ok(flow.isComplete(content, s, { payment: 'three' }));
+  assert.equal(flow.prevScreenId(content, flow.RESULT, { type: 'house' }), 'payment');
 });

@@ -4,7 +4,9 @@ import * as flow from './flow.js';
 import { loadState, saveState, clearState, readUtm, detectDevice } from './state.js';
 import { createI18n } from './i18n.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
-import { renderResult } from './result.js';
+import { renderResult, renderContact } from './result.js';
+
+const AFTER_RESULT = ['contact', 'confirm'];
 
 const root = document.getElementById('app');
 let content;
@@ -29,9 +31,9 @@ function makeCtx(spec) {
     answers: state.answers, spec, view,
     key: spec ? flow.answerKey(spec, state.answers) : null,
     screenId: state.screen,
-    progress: flow.progress(content, state.screen, state.answers),
+    progress: AFTER_RESULT.includes(state.screen) ? 1 : flow.progress(content, state.screen, state.answers),
     showProgress: state.screen !== 'confirm',
-    canBack: !!flow.prevScreenId(content, state.screen, state.answers),
+    canBack: !AFTER_RESULT.includes(state.screen) && !!flow.prevScreenId(content, state.screen, state.answers),
     set(key, value) { state.answers[key] = value; save(); },
     changed() { changeListeners.forEach((fn) => fn()); },
     onChange(fn) { changeListeners.push(fn); },
@@ -57,6 +59,8 @@ function render(opts = {}) {
   let main;
   if (state.screen === flow.RESULT) {
     main = renderResult(makeCtx(null));
+  } else if (state.screen === 'contact') {
+    main = renderContact(makeCtx(null));
   } else {
     const base = flow.findScreen(content, state.screen);
     const spec = base && flow.resolveScreen(content, base, state.answers);
@@ -118,7 +122,7 @@ async function boot() {
   const utm = readUtm(window.location.search);
   if (utm) state.utm = utm;
 
-  if (!flow.isVisible(content, state.screen, state.answers) && state.screen !== 'confirm') {
+  if (!AFTER_RESULT.includes(state.screen) && !flow.isVisible(content, state.screen, state.answers)) {
     state.screen = content.screens[0].id;
   }
   save();

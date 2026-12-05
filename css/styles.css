@@ -183,12 +183,44 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
   outline: 3px solid var(--accent); outline-offset: 2px;
 }
 
+/* ---------- result ---------- */
+.result .fee { font-size: 26px; line-height: 1.3; margin-bottom: 12px; }
+.payment-line { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+.inline-link {
+  background: none; border: 0; padding: 4px 2px; margin: -4px 0; color: var(--accent); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; font-size: inherit; min-height: 32px;
+}
+.gift { margin-top: 28px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+.gift-title { margin: 0 0 4px; font-weight: 600; }
+.gift .disclosure { margin-top: 4px; border: 0; }
+.gift .disclosure summary { padding-left: 0; padding-right: 0; }
+.disclosure { margin-top: 28px; border: 1px solid var(--line); border-radius: var(--radius); }
+.disclosure summary {
+  list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; color: var(--accent); font-weight: 500; border-radius: var(--radius);
+}
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary::after { content: "+"; margin-left: auto; font-size: 22px; line-height: 1; }
+.disclosure[open] summary::after { content: "−"; }
+.disclosure summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.disclosure-body { padding: 0 16px 14px; font-size: 16px; }
+.gift .disclosure-body { padding-left: 0; padding-right: 0; padding-bottom: 0; }
+.disclosure-body p { margin: 0 0 6px; }
+.disclosure-body ul { margin: 0; padding-left: 20px; }
+.disclosure-body li { margin: 4px 0; }
+.result-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+.confirm-box { width: 100%; margin-top: 12px; padding: 16px; background: var(--soft); border-radius: var(--radius); text-align: center; }
+.confirm-box p { margin: 0 0 12px; }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.inline-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
 @media (min-width: 700px) {
   body { font-size: 18px; }
   .app { padding-top: 24px; }
   h1 { font-size: 28px; }
   .screen { padding-top: 32px; }
   .nav .btn-primary { flex: 0 0 auto; min-width: 180px; margin-left: auto; }
+  .result .fee { font-size: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
