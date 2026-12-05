@@ -1,0 +1,133 @@
+// Starts the questionnaire and connects state, flow and UI.
+import { CONFIG } from './config.js';
+import * as flow from './flow.js';
+import { loadState, saveState, clearState, readUtm, detectDevice } from './state.js';
+import { createI18n } from './i18n.js';
+import { h, renderHeader, renderQuestion } from './ui.js';
+import { renderResult } from './result.js';
+
+const root = document.getElementById('app');
+let content;
+let t;
+let state;
+let view = {};            // transient UI state for the current screen (not saved)
+let changeListeners = [];
+let advancing = false;
+
+function save() {
+  state.updatedAt = new Date().toISOString();
+  saveState(CONFIG.storageKey, state);
+}
+
+function freshState(lang) {
+  return { v: 1, lang, screen: content.screens[0].id, answers: {}, utm: state ? state.utm : null };
+}
+
+function makeCtx(spec) {
+  return {
+    content, t, lang: state.lang, languages: CONFIG.languages, config: CONFIG,
+    answers: state.answers, spec, view,
+    key: spec ? flow.answerKey(spec, state.answers) : null,
+    screenId: state.screen,
+    progress: flow.progress(content, state.screen, state.answers),
+    showProgress: state.screen !== 'confirm',
+    canBack: !!flow.prevScreenId(content, state.screen, state.answers),
+    set(key, value) { state.answers[key] = value; save(); },
+    changed() { changeListeners.forEach((fn) => fn()); },
+    onChange(fn) { changeListeners.push(fn); },
+    rerender: (opts) => render(opts),
+    next: goNext,
+    back: goBack,
+    advance() {
+      if (advancing) return;
+      advancing = true;
+      setTimeout(() => { advancing = false; goNext(); }, 180);
+    },
+    goTo,
+    setLang,
+    restart,
+    getState: () => state,
+    device: detectDevice(navigator)
+  };
+}
+
+function render(opts = {}) {
+  changeListeners = [];
+  const scrollY = window.scrollY;
+  let main;
+  if (state.screen === flow.RESULT) {
+    main = renderResult(makeCtx(null));
+  } else {
+    const base = flow.findScreen(content, state.screen);
+    const spec = base && flow.resolveScreen(content, base, state.answers);
+    if (!spec) { state.screen = content.screens[0].id; save(); return render(); }
+    main = renderQuestion(makeCtx(spec));
+  }
+  const ctx = makeCtx(null);
+  document.documentElement.lang = state.lang;
+  document.title = t('app.title');
+  root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main));
+
+  if (opts.keepScroll) window.scrollTo(0, scrollY);
+  else window.scrollTo(0, 0);
+  const target = (opts.focus && root.querySelector(opts.focus)) || (opts.focusTitle !== false && root.querySelector('h1'));
+  if (target && opts.focusTitle !== false) target.focus({ preventScroll: true });
+}
+
+function goTo(id, opts) {
+  state.screen = id;
+  view = {};
+  save();
+  render(opts);
+}
+
+function goNext() {
+  goTo(flow.nextScreenId(content, state.screen, state.answers));
+}
+
+function goBack() {
+  const prev = flow.prevScreenId(content, state.screen, state.answers);
+  if (prev) goTo(prev);
+}
+
+async function setLang(lang) {
+  if (!CONFIG.languages.includes(lang) || lang === state.lang) return;
+  t = await createI18n(lang);
+  state.lang = lang;
+  save();
+  render({ keepScroll: true, focus: `.lang-btn[lang="${lang}"]` });
+}
+
+function restart() {
+  state = freshState(state.lang);
+  view = {};
+  save();
+  render();
+}
+
+async function boot() {
+  const res = await fetch('content/questions.json', { cache: 'no-cache' });
+  content = await res.json();
+
+  const stored = loadState(CONFIG.storageKey);
+  state = stored || null;
+  const defaultLang = CONFIG.languages[0];
+  if (!state) state = freshState(defaultLang);
+  if (!CONFIG.languages.includes(state.lang)) state.lang = defaultLang;
+
+  const utm = readUtm(window.location.search);
+  if (utm) state.utm = utm;
+
+  if (!flow.isVisible(content, state.screen, state.answers) && state.screen !== 'confirm') {
+    state.screen = content.screens[0].id;
+  }
+  save();
+
+  t = await createI18n(state.lang);
+  render({ focusTitle: false });
+}
+
+boot().catch((err) => {
+  console.error(err);
+  root.textContent = 'Error loading the page. Please reload.';
+});

@@ -1,0 +1,276 @@
+{
+  "_comment": "Screens in order. 'title', 'label', 'example' etc. are keys in content/i18n/*.json. 'showIf' controls branching. 'byType' screens take their content from 'types' below, keyed by the answer to screen 1.",
+
+  "screens": [
+    {
+      "id": "type", "n": 1, "kind": "choice", "auto": true,
+      "title": "q.type.title", "subtitle": "q.type.subtitle",
+      "options": [
+        { "value": "house", "label": "type.house", "note": "gift.note" },
+        { "value": "summer", "label": "type.summer" },
+        { "value": "shop", "label": "type.shop" },
+        { "value": "office", "label": "type.office" },
+        { "value": "bizcenter", "label": "type.bizcenter" },
+        { "value": "hotel", "label": "type.hotel" },
+        { "value": "restaurant", "label": "type.restaurant" },
+        { "value": "other", "label": "type.other", "text": { "label": "q.type.otherLabel", "required": true } }
+      ]
+    },
+    {
+      "id": "land", "n": 2, "kind": "numberFlags", "unit": "unit.m2",
+      "title": "q.land.title", "example": "q.land.example",
+      "flags": [
+        { "value": "unknown", "label": "common.dontKnow" },
+        { "value": "none", "label": "q.land.none" }
+      ]
+    },
+    {
+      "id": "start", "n": 3, "kind": "choice", "auto": true,
+      "title": "q.start.title", "example": "q.start.example",
+      "options": [
+        { "value": "6m", "label": "q.start.6m" },
+        { "value": "6to12m", "label": "q.start.6to12m" },
+        { "value": "1to2y", "label": "q.start.1to2y" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "budget", "n": 4, "kind": "budget",
+      "title": "q.budget.title", "example": "q.budget.example",
+      "currencies": ["AMD", "USD"],
+      "flags": [{ "value": "undecided", "label": "q.budget.undecided" }]
+    },
+    {
+      "id": "landStage", "n": 5, "kind": "choice", "auto": true,
+      "title": "q.landStage.title",
+      "showIf": { "path": "land.flag", "ne": "none" },
+      "options": [
+        { "value": "own", "label": "q.landStage.own" },
+        { "value": "chosen", "label": "q.landStage.chosen" },
+        { "value": "searching", "label": "q.landStage.searching" }
+      ]
+    },
+    {
+      "id": "location", "n": 6, "kind": "location",
+      "title": "q.location.title", "example": "q.location.example",
+      "showIf": { "all": [
+        { "path": "land.flag", "ne": "none" },
+        { "path": "landStage", "ne": "searching" }
+      ] }
+    },
+    {
+      "id": "area", "n": 7, "kind": "numberFlags", "unit": "unit.m2",
+      "title": "q.area.title", "example": "q.area.example",
+      "flags": [{ "value": "unknown", "label": "common.dontKnow" }]
+    },
+    {
+      "id": "floors", "n": 8, "kind": "counter", "min": 1, "max": 99, "start": 1,
+      "title": "q.floors.title", "note": "q.floors.note"
+    },
+    { "id": "rooms", "n": 9, "kind": "rooms", "byType": true, "title": "q.rooms.title" },
+    { "id": "typeA", "n": 10, "byType": true },
+    { "id": "typeB", "n": 11, "byType": true, "optional": true },
+    {
+      "id": "bathrooms", "n": 12, "kind": "counter", "min": 0, "max": 99, "start": 2, "optional": true,
+      "title": "q.bathrooms.title", "example": "q.bathrooms.example"
+    },
+    {
+      "id": "roof", "n": 13, "kind": "choice", "auto": true, "title": "q.roof.title",
+      "options": [
+        { "value": "flat", "label": "q.roof.flat" },
+        { "value": "mono", "label": "q.roof.mono" },
+        { "value": "gable", "label": "q.roof.gable" },
+        { "value": "multi", "label": "q.roof.multi" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "windows", "n": 14, "kind": "choice", "auto": true, "title": "q.windows.title",
+      "options": [
+        { "value": "yes", "label": "common.yes" },
+        { "value": "no", "label": "common.no" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "garage", "n": 15, "kind": "choice", "auto": true, "title": "q.garage.title",
+      "options": [
+        { "value": "no", "label": "common.no" },
+        { "value": "one", "label": "q.garage.one" },
+        { "value": "two", "label": "q.garage.two" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "pool", "n": 16, "kind": "choice", "auto": true, "title": "q.pool.title",
+      "options": [
+        { "value": "no", "label": "common.no" },
+        { "value": "outdoor", "label": "q.pool.outdoor" },
+        { "value": "indoor", "label": "q.pool.indoor" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "terrace", "n": 17, "kind": "choice", "auto": true, "title": "q.terrace.title", "info": "q.terrace.info",
+      "options": [
+        { "value": "no", "label": "common.no" },
+        { "value": "yard", "label": "q.terrace.yard" },
+        { "value": "roof", "label": "q.terrace.roof" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "prefs", "kind": "gate",
+      "title": "q.prefs.title", "subtitle": "q.prefs.subtitle",
+      "typeNotes": { "house": "q.prefs.houseNote" },
+      "options": [
+        { "value": "yes", "label": "q.prefs.yes", "primary": true },
+        { "value": "skip", "label": "q.prefs.skip" }
+      ]
+    },
+    {
+      "id": "cladding", "n": 18, "kind": "choice", "auto": true, "badge": "common.noPriceEffect",
+      "title": "q.cladding.title", "showIf": { "path": "prefs", "ne": "skip" },
+      "options": [
+        { "value": "tuff", "label": "q.cladding.tuff" },
+        { "value": "travertine", "label": "q.cladding.travertine" },
+        { "value": "brick", "label": "q.cladding.brick" },
+        { "value": "wood", "label": "q.cladding.wood" },
+        { "value": "combined", "label": "q.cladding.combined" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "style", "n": 19, "kind": "choice", "auto": true, "badge": "common.noPriceEffect",
+      "title": "q.style.title", "showIf": { "path": "prefs", "ne": "skip" },
+      "options": [
+        { "value": "minimal", "label": "q.style.minimal" },
+        { "value": "modern", "label": "q.style.modern" },
+        { "value": "classic", "label": "q.style.classic" },
+        { "value": "scandi", "label": "q.style.scandi" },
+        { "value": "mediterranean", "label": "q.style.mediterranean" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    },
+    {
+      "id": "colors", "n": 20, "kind": "multi", "badge": "common.noPriceEffect",
+      "title": "q.colors.title", "showIf": { "path": "prefs", "ne": "skip" },
+      "options": [
+        { "value": "lightNeutral", "label": "q.colors.lightNeutral" },
+        { "value": "warmNatural", "label": "q.colors.warmNatural" },
+        { "value": "darkContrast", "label": "q.colors.darkContrast" },
+        { "value": "accents", "label": "q.colors.accents" },
+        { "value": "unknown", "label": "common.dontKnow", "exclusive": true }
+      ]
+    },
+    {
+      "id": "furniture", "n": 21, "kind": "choice", "auto": true, "badge": "common.noPriceEffect",
+      "title": "q.furniture.title", "showIf": { "path": "prefs", "ne": "skip" },
+      "options": [
+        { "value": "ready", "label": "q.furniture.ready" },
+        { "value": "custom", "label": "q.furniture.custom" },
+        { "value": "combined", "label": "q.furniture.combined" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ]
+    }
+  ],
+
+  "types": {
+    "house": {
+      "gift": true,
+      "rooms": { "groups": [
+        { "id": "living", "label": "rooms.group.living", "items": ["bedroom", "livingRoom", "study", "dining"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["kitchen", "wardrobe", "laundry", "drying", "cellar", "storage", "technical"] }
+      ] },
+      "typeA": { "kind": "counter", "title": "t.house.a", "min": 1, "max": 99, "start": 1 },
+      "typeB": { "kind": "choice", "auto": true, "title": "t.house.b", "options": [
+        { "value": "yes", "label": "common.yes" },
+        { "value": "no", "label": "common.no" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ] }
+    },
+    "summer": {
+      "rooms": { "groups": [
+        { "id": "living", "label": "rooms.group.living", "items": ["bedroom", "commonRoom", "guestRoom"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["summerKitchen", "drying", "cellar", "toolStorage"] }
+      ] },
+      "typeA": { "kind": "multi", "title": "t.summer.a", "options": [
+        { "value": "spring", "label": "season.spring" },
+        { "value": "summer", "label": "season.summer" },
+        { "value": "autumn", "label": "season.autumn" },
+        { "value": "winter", "label": "season.winter" }
+      ] },
+      "typeB": { "kind": "counter", "title": "t.summer.b", "min": 1, "max": 99, "start": 1 }
+    },
+    "shop": {
+      "rooms": { "groups": [
+        { "id": "main", "label": "rooms.group.main", "items": ["salesHall", "showroom", "fittingRoom"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["storage", "staffArea", "receiving"] }
+      ] },
+      "typeA": { "kind": "text", "title": "t.shop.a", "example": "t.shop.a.example" },
+      "typeB": { "kind": "choice", "auto": true, "title": "t.shop.b", "options": [
+        { "value": "yes", "label": "common.yes" },
+        { "value": "no", "label": "common.no" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ] }
+    },
+    "office": {
+      "rooms": { "groups": [
+        { "id": "main", "label": "rooms.group.main", "items": ["openSpace", "privateOffice", "meetingRoom"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["reception", "kitchen", "archive", "serverRoom"] }
+      ] },
+      "typeA": { "kind": "number", "title": "t.office.a" },
+      "typeB": { "kind": "choice", "auto": true, "title": "t.office.b", "options": [
+        { "value": "lt10", "label": "t.office.b.lt10" },
+        { "value": "10to50", "label": "t.office.b.10to50" },
+        { "value": "gt50", "label": "t.office.b.gt50" },
+        { "value": "unknown", "label": "common.dontKnow" }
+      ] }
+    },
+    "bizcenter": {
+      "rooms": { "groups": [
+        { "id": "main", "label": "rooms.group.main", "items": ["officeBlock", "retailSpace", "eventHall"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["reception", "storage"] }
+      ] },
+      "typeA": { "kind": "number", "title": "t.bizcenter.a" },
+      "typeB": { "kind": "multi", "title": "t.bizcenter.b", "optionsFrom": "rooms" }
+    },
+    "hotel": {
+      "rooms": { "groups": [
+        { "id": "rooms", "label": "rooms.group.hotelRooms", "items": ["single", "double", "family", "suite"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["reception", "breakfastHall", "laundry", "linenStorage"] }
+      ] },
+      "typeA": { "kind": "number", "title": "t.hotel.a" },
+      "typeB": { "kind": "multi", "title": "t.hotel.b", "options": [
+        { "value": "restaurant", "label": "t.hotel.b.restaurant" },
+        { "value": "spa", "label": "t.hotel.b.spa" },
+        { "value": "conference", "label": "t.hotel.b.conference" },
+        { "value": "parking", "label": "t.hotel.b.parking" },
+        { "value": "other", "label": "t.hotel.b.other", "text": { "label": "t.hotel.b.otherLabel", "required": false } }
+      ] }
+    },
+    "restaurant": {
+      "rooms": { "groups": [
+        { "id": "main", "label": "rooms.group.main", "items": ["diningHall", "privateHall", "bar"] },
+        { "id": "aux", "label": "rooms.group.aux", "items": ["kitchen", "dishwashing", "coldStorage", "dryStorage", "staffWardrobe"] }
+      ] },
+      "typeA": { "kind": "number", "title": "t.restaurant.a" },
+      "typeB": { "kind": "choice", "auto": true, "title": "t.restaurant.b", "options": [
+        { "value": "waiter", "label": "t.restaurant.b.waiter" },
+        { "value": "self", "label": "t.restaurant.b.self" },
+        { "value": "takeaway", "label": "t.restaurant.b.takeaway" },
+        { "value": "combined", "label": "t.restaurant.b.combined" }
+      ] }
+    },
+    "other": {
+      "rooms": { "groups": [] },
+      "typeA": { "kind": "text", "title": "t.other.a" },
+      "typeB": { "kind": "number", "title": "t.other.b" }
+    }
+  },
+
+  "regions": [
+    "yerevan", "aragatsotn", "ararat", "armavir", "gegharkunik", "lori",
+    "kotayk", "shirak", "syunik", "vayotsDzor", "tavush"
+  ]
+}
