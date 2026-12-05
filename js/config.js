@@ -8,7 +8,7 @@ export const CONFIG = {
   homeUrl: '',
 
   // Interface languages shown in the switcher, in this order. The first is the default.
-  languages: ['hy'],
+  languages: ['hy', 'ru', 'en'],
 
   // localStorage key for saved answers. Change it to invalidate old saved progress.
   storageKey: 'design-questionnaire.v1'

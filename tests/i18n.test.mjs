@@ -1,0 +1,48 @@
+// Every UI text exists in ՀՅ, РУ and EN, with the same {placeholders}.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const content = load('../content/questions.json');
+const dicts = { hy: load('../content/i18n/hy.json'), ru: load('../content/i18n/ru.json'), en: load('../content/i18n/en.json') };
+const ARMENIAN_ONLY = /^(mail\.|type\.short\.)/;
+
+test('ru and en have every interface text of hy and nothing extra', () => {
+  const need = Object.keys(dicts.hy).filter((k) => !ARMENIAN_ONLY.test(k));
+  for (const lang of ['ru', 'en']) {
+    const missing = need.filter((k) => !(k in dicts[lang]));
+    const extra = Object.keys(dicts[lang]).filter((k) => !(k in dicts.hy));
+    assert.deepEqual(missing, [], `${lang} missing`);
+    assert.deepEqual(extra, [], `${lang} extra`);
+    for (const k of need) assert.ok(String(dicts[lang][k]).trim(), `${lang}.${k} empty`);
+  }
+});
+
+test('placeholders match in all languages', () => {
+  const ph = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
+  for (const k of Object.keys(dicts.hy).filter((x) => !ARMENIAN_ONLY.test(x))) {
+    assert.equal(ph(dicts.ru[k]), ph(dicts.hy[k]), 'ru ' + k);
+    assert.equal(ph(dicts.en[k]), ph(dicts.hy[k]), 'en ' + k);
+  }
+});
+
+test('every text key used in questions.json exists in hy', () => {
+  const keys = new Set();
+  const walk = (o, field) => {
+    if (Array.isArray(o)) return o.forEach((x) => walk(x, field));
+    if (o && typeof o === 'object') return Object.entries(o).forEach(([k, v]) => walk(v, k));
+    if (typeof o === 'string' && ['title', 'subtitle', 'label', 'example', 'note', 'info', 'badge', 'nextLabel', 'short', 'intro', 'house'].includes(field)) keys.add(o);
+  };
+  walk(content);
+  for (const g of Object.values(content.types)) for (const gr of g.rooms.groups) gr.items.forEach((i) => keys.add('room.' + i));
+  content.regions.forEach((r) => keys.add('region.' + r));
+  content.result.giftIncluded.items.forEach((k) => keys.add(k));
+  content.result.designIncluded.items.forEach((k) => keys.add(k));
+  const missing = [...keys].filter((k) => !(k in dicts.hy));
+  assert.deepEqual(missing, []);
+});
+
+test('Armenian-only email texts exist for every type', () => {
+  for (const type of Object.keys(content.types)) assert.ok(dicts.hy['type.short.' + type], type);
+});

@@ -216,7 +216,65 @@ async function openResult(page, H, answers) {
 
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v1')));
 
+const ru = JSON.parse(readFileSync(new URL('../../content/i18n/ru.json', import.meta.url), 'utf8'));
+const en = JSON.parse(readFileSync(new URL('../../content/i18n/en.json', import.meta.url), 'utf8'));
+const LANG_CODE = { 'ՀՅ': 'hy', 'РУ': 'ru', 'EN': 'en' };
+const switchLang = async (page, label) => {
+  await page.locator('.lang-btn', { hasText: label }).click();
+  await page.waitForSelector(`html[lang="${LANG_CODE[label]}"]`);
+};
+
 const scenarios = [
+  ['language switch keeps answers and the current screen', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land');
+    assert.equal(await page.locator('.lang-btn').count(), 3);
+    await page.fill('#num', '600');
+    await switchLang(page, 'РУ');
+    await H.expectScreen('land');
+    assert.equal(await page.textContent('h1'), ru['q.land.title']);
+    assert.equal(await page.inputValue('#num'), '600');
+    assert.equal(await page.getAttribute('html', 'lang'), 'ru');
+    await page.getByRole('button', { name: ru['nav.next'] }).click();
+    await H.expectScreen('start');
+    await page.getByRole('button', { name: ru['q.start.6m'] }).click();
+    await H.expectScreen('budget');
+    await switchLang(page, 'EN');
+    await H.expectScreen('budget');
+    assert.equal(await page.textContent('h1'), en['q.budget.title']);
+    await page.reload();
+    await H.expectScreen('budget');
+    assert.equal(await page.textContent('h1'), en['q.budget.title'], 'language survives reload');
+    await page.getByRole('button', { name: en['nav.back'] }).click();
+    await H.expectScreen('start');
+    assert.equal(await page.getAttribute('.option[aria-pressed="true"] .option-label', 'class'), 'option-label');
+    assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), en['q.start.6m']);
+    await switchLang(page, 'ՀՅ');
+    assert.equal(await page.textContent('h1'), t('q.start.title'));
+  }],
+  ['RU/EN result, contact and confirmation; email stays Armenian', async (H, page) => {
+    await openResult(page, H, READY);
+    await H.back(); await H.expectScreen('result');
+    await switchLang(page, 'EN');
+    await H.expectScreen('result');
+    assert.equal(await page.textContent('h1'), en['result.fee'].replace('{fee}', '7\u00A0000'));
+    assert.ok((await page.textContent('main')).includes(en['gift.note']), 'gift condition in EN');
+    await page.click('#send'); await H.expectScreen('contact');
+    await page.getByRole('button', { name: en['contact.method.email'], exact: true }).click();
+    await page.fill('#email', 'client@mail.com');
+    await switchLang(page, 'РУ');
+    await H.expectScreen('contact');
+    assert.equal(await page.textContent('h1'), ru['contact.title']);
+    assert.equal(await page.inputValue('#email'), 'client@mail.com', 'contact value kept on switch');
+    await page.click('#submit');
+    await H.expectScreen('confirm');
+    assert.equal(await page.textContent('h1'), ru['confirm.title']);
+    assert.ok(await page.getByText(ru['gift.note']).isVisible());
+    const mail = MOCK.env.mails[0];
+    assert.equal(mail.subject, 'Նոր հայտ · Առանձնատուն · 7 000 դրամ/մ² · Էլ․ փոստ');
+    assert.ok(mail.body.includes('Ինտերֆեյսի լեզու: РУ'));
+    assert.ok(mail.body.includes('Շինարարության մեկնարկ: Առաջիկա 6 ամսում'), 'answers in Armenian');
+  }],
   ['contact: WhatsApp, phone validation, send, confirmation', async (H, page) => {
     await openResult(page, H, READY);
     // no name field, no pre-filled method
