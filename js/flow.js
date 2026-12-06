@@ -23,7 +23,8 @@ export function evalCond(cond, answers) {
 
 // Where an answer is stored. Type-dependent screens (9, 10, 11) keep a separate answer per
 // building type, so switching the type on screen 1 never mixes up room lists.
-// Screens with 'variants' (interior screen 6: residential or commercial rooms) keep one answer per variant.
+// Screens with 'variants' keep one answer per variant ('id@key'): an interior question whose options
+// (or title, or kind) depend on the type of space.
 export function answerKey(screen, answers) {
   if (screen.variants) return `${screen.id}@${pickVariant(screen, answers).key}`;
   return screen.byType ? `${screen.id}@${answers.type}` : screen.id;
@@ -73,6 +74,7 @@ export function activeAnswers(content, answers) {
     if (s.variants) {
       for (const k of Object.keys(out)) if (k.startsWith(s.id + '@')) delete out[k];
       delete out[s.id + ':extra'];
+      for (const k of Object.keys(out)) if (k.startsWith(s.id + ':')) delete out[k];
     } else if (s.byType) {
       if (s.branch && s.branch !== answers.service) {
         for (const k of Object.keys(out)) if (k.startsWith(s.id + '@')) delete out[k];
@@ -89,20 +91,32 @@ export function activeAnswers(content, answers) {
   return out;
 }
 
-// On a screen that is shown: drops the "Այլ" text of an option no longer chosen, the note field
-// ('extra') when its condition no longer holds, and the room list of the other variant.
+// On a screen that is shown: drops the answers of the other variants, the "Այլ" text of an option
+// no longer chosen, and the note field ('extra') when its condition no longer holds.
 function cleanVisible(content, s, answers, out) {
   if (s.byType) return;
   const key = answerKey(s, answers);
   if (s.variants) {
-    for (const k of Object.keys(out)) if (k.startsWith(s.id + '@') && k !== key) delete out[k];
-    return;
+    for (const k of Object.keys(out)) {
+      if (k.startsWith(s.id + '@') && k !== key && !k.startsWith(key + ':')) delete out[k];
+    }
+    s = resolveScreen(content, s, answers);
   }
   const v = answers[key];
   const chosen = Array.isArray(v) ? v : [v];
   const textOpt = (s.options || []).some((o) => o.text && chosen.includes(o.value));
   if (s.options && !textOpt) delete out[key + ':text'];
   if (s.extra && !evalCond(s.extra.showIf, answers)) delete out[key + ':extra'];
+}
+
+// The first screen on the path without a complete answer, or null. Used on the interior branch, so
+// that answers saved before a question changed are asked again instead of being sent incomplete.
+export function firstIncomplete(content, answers) {
+  for (const s of visibleScreens(content, answers)) {
+    const spec = resolveScreen(content, s, answers);
+    if (spec && !isComplete(content, spec, answers)) return s.id;
+  }
+  return null;
 }
 
 export function isVisible(content, id, answers) {

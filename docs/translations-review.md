@@ -347,7 +347,18 @@ and are not listed here.
 | `i.purpose.longRent` | Երկարաժամկետ վարձակալություն | Долгосрочная аренда | Long-term rental |
 | `i.purpose.shortRent` | Օրավարձով տրամադրում | Посуточная аренда | Short-term rental |
 | `i.purpose.bothRent` | Երկու տեսակի վարձակալություն | Оба вида аренды | Both rental types |
-| `i.purpose.business` | Սեփական բիզնես | Собственный бизнес | My own business |
+| `i.purpose.ownCompany` | Սեփական ընկերության գրասենյակ | Офис собственной компании | Own company office |
+| `i.purpose.privateOffice` | Անհատական աշխատասենյակ | Личный кабинет | Private office |
+| `i.purpose.coworking` | Համատեղ աշխատանքային տարածք (Coworking) | Коворкинг | Coworking space |
+| `i.purpose.forRent` | Վարձակալության տրամադրում | Сдача в аренду | To rent out |
+| `i.purpose.shop.label` | Ի՞նչ խանութ է լինելու | Какой это будет магазин? | What kind of shop will it be? |
+| `i.purpose.shop.example` | Օրինակ՝ հագուստի, մթերային, կոսմետիկայի։ | Например: одежда, продукты, косметика. | For example: clothing, groceries, cosmetics. |
+| `i.purpose.fastFood` | Արագ սննդի կետ (Fast Food) | Фастфуд | Fast food outlet |
+| `i.purpose.bar` | Բար կամ փաբ | Бар или паб | Bar or pub |
+| `i.purpose.lounge` | Լաունջ բար | Лаунж-бар | Lounge bar |
+| `i.purpose.bistro` | Բիստրո | Бистро | Bistro |
+| `i.purpose.foodCourt` | Ֆուդ կորտի սննդի կետ | Точка на фуд-корте | Food court outlet |
+| `i.purpose.banquet` | Բանկետների և միջոցառումների սրահ | Банкетный зал и зал для мероприятий | Banquet and event hall |
 | `i.areaM2.title` | Քանի՞ մ² տարածքի համար է ՁԵԶ անհրաժեշտ դիզայն։ | Для какой площади вам нужен дизайн, в м²? | How many square meters do you need designed? |
 | `i.areaM2.subtitle` | Մուտքագրեք նախագծվող մակերեսը մ²-ով։ Օրինակ՝ 70,5։ | Укажите проектируемую площадь в м². Например: 70,5. | Enter the area to be designed in m². For example: 70.5. |
 | `i.areaM2.error` | Մուտքագրեք դրական թիվ՝ առավելագույնը երկու տասնորդական նիշով։ | Введите положительное число, не более двух знаков после запятой. | Enter a positive number with up to two decimal places. |
@@ -360,21 +371,9 @@ and are not listed here.
 | `i.occupants.title` | Քանի՞ մարդ է սովորաբար օգտվելու տարածքից։ | Сколько человек будет регулярно пользоваться помещением? | How many people will regularly use the space? |
 | `i.occupants.subtitle` | Նշեք մարդկանց քանակը կամ ընտրեք «Դեռ չգիտեմ»։ | Укажите количество человек или выберите «Пока не знаю». | Enter the number of people or choose “I don’t know yet”. |
 | `i.occupants.children` | Երեխաների տարիքային խմբերը՝ ըստ ցանկության | Возрастные группы детей — по желанию | Children’s age groups (optional) |
-| `i.zones.title` | Ո՞ր սենյակներն ու գոտիներն եք ուզում նախագծել։ | Какие комнаты и зоны вы хотите спроектировать? | Which rooms and areas would you like us to design? |
-| `i.zones.add` | Այլ | Другое | Other |
-| `i.zones.addName` | Սենյակի կամ գոտու անվանումը | Название комнаты или зоны | Name of the room or area |
-| `zone.livingRoom` | Հյուրասենյակ | Гостиная | Living room |
-| `zone.kitchen` | Խոհանոց | Кухня | Kitchen |
-| `zone.bedroom` | Ննջասենյակ | Спальня | Bedroom |
-| `zone.children` | Մանկական սենյակ | Детская | Children’s room |
-| `zone.bathroom` | Սանհանգույց | Санузел | Bathroom |
-| `zone.hallway` | Միջանցք | Коридор | Hallway |
-| `zone.office` | Աշխատասենյակ | Кабинет | Home office |
-| `zone.reception` | Ընդունարան | Ресепшн | Reception |
-| `zone.workstation` | Աշխատատեղ | Рабочее место | Workstation |
-| `zone.hall` | Սրահ | Зал | Main hall |
-| `zone.storage` | Պահեստ | Склад | Storage |
-| `zone.restroom` | Սանհանգույց | Санузел | Restroom |
+| `i.occupants.shopStaff` | Քանի՞ մարդ է աշխատելու խանութում։ | Сколько человек будет работать в магазине? | How many people will work in the shop? |
+| `i.occupants.cafeStaff` | Քանի՞ մարդ է աշխատելու։ | Сколько человек будет работать? | How many people will work there? |
+| `i.visitors.title` | Քանի՞ մարդ է օգտվելու տարածքից։ | Сколько человек будет пользоваться помещением? | How many people will use the space? |
 | `i.layout.title` | Ցանկանո՞ւմ եք փոխել տարածքի հատակագիծը։ | Хотите изменить планировку помещения? | Would you like to change the floor plan? |
 | `i.layout.keep` | Պահպանել առկա բաժանումը | Сохранить текущую планировку | Keep the current layout |
 | `i.layout.combine` | Միավորել սենյակներ | Объединить комнаты | Combine rooms |
@@ -383,9 +382,7 @@ and are not listed here.
 | `i.layout.recommend` | Սպասում եմ առաջարկի | Жду вашего предложения | I’d like a recommendation |
 | `i.constraints.title` | Ի՞նչ սահմանափակումներ պետք է հաշվի առնենք։ | Какие ограничения нужно учесть? | What restrictions should we take into account? |
 | `i.constraints.walls` | Անփոփոխ պատեր | Стены, которые нельзя менять | Walls that must stay in place |
-| `i.constraints.utilities` | Անշարժ ջրագծեր կամ այլ ցանցեր | Неподвижные трубы или другие коммуникации | Fixed plumbing or other utilities |
 | `i.constraints.finishes` | Պահպանվող հարդարում | Отделка, которую нужно сохранить | Finishes to preserve |
-| `i.constraints.rules` | Շենքի կանոններ | Правила дома | Building rules |
 | `i.constraints.none` | Չկան | Нет | None |
 | `i.retained.title` | Առկա կահույքից կամ տեխնիկայից ի՞նչ եք ուզում պահպանել։ | Что из имеющейся мебели или техники вы хотите сохранить? | Which existing furniture or appliances would you like to keep? |
 | `i.retained.furniture` | Միայն կահույք | Только мебель | Furniture only |
@@ -398,9 +395,16 @@ and are not listed here.
 | `i.functions.storage` | Պահեստային տարածք | Место для хранения | Storage space |
 | `i.functions.dressing` | Հանդերձարան | Гардеробная | Dressing room |
 | `i.functions.hobby` | Հոբբիի գոտի | Зона для хобби | Hobby area |
-| `i.functions.guests` | Հյուրերի անկյուն | Гостевая зона | Guest area |
-| `i.functions.accessible` | Հարմարեցված սանհանգույց | Адаптированный санузел | Accessible bathroom |
 | `i.functions.none` | Չկան | Не нужны | None |
+| `i.functions.reception` | Ընդունարան | Ресепшен | Reception |
+| `i.functions.waiting` | Սպասասրահ | Зона ожидания | Waiting area |
+| `i.functions.meeting` | Հանդիպումների և բանակցությունների սենյակ | Переговорная комната | Meeting and negotiation room |
+| `i.functions.executive` | Ղեկավարի աշխատասենյակ | Кабинет руководителя | Manager’s office |
+| `i.functions.bar` | Բարի հատված | Барная зона | Bar area |
+| `i.functions.outdoor` | Բացօթյա հատված կամ տեռաս | Открытая зона или терраса | Outdoor area or terrace |
+| `i.functions.pickup` | Պատվերների ստացման և առաքման գոտի | Зона выдачи заказов и доставки | Order pickup and delivery area |
+| `i.functions.noNeed` | Հատուկ գոտիների կարիք չկա | Специальные зоны не нужны | No special areas needed |
+| `i.functions.undecided` | Դեռ չեմ կողմնորոշվել | Пока не определились | Not decided yet |
 | `i.systems.title` | Ի՞նչ տեխնիկական պահանջներ ունեք։ | Какие у вас технические требования? | What technical requirements do you have? |
 | `i.systems.lighting` | Լուսավորության տարբեր ռեժիմներ | Разные сценарии освещения | Lighting scenes |
 | `i.systems.outlets` | Լրացուցիչ վարդակներ կամ ցանց | Дополнительные розетки или сеть | Extra outlets or network connections |

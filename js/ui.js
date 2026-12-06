@@ -250,10 +250,11 @@ const bodies = {
     const key = ctx.key;
     const input = h('input', {
       id: 'text', type: 'text', class: 'input', maxlength: '200', autocomplete: 'off',
-      'aria-label': ctx.t(spec.title), value: typeof ctx.answers[key] === 'string' ? ctx.answers[key] : ''
+      'aria-label': spec.label ? null : ctx.t(spec.title), value: typeof ctx.answers[key] === 'string' ? ctx.answers[key] : ''
     });
     input.addEventListener('input', () => { ctx.set(key, input.value); ctx.changed(); });
-    return input;
+    // a visible label above the field (interior 02 for a shop: what kind of shop)
+    return spec.label ? h('div', null, h('label', { class: 'field-label', for: 'text' }, ctx.t(spec.label)), input) : input;
   },
 
   rooms(ctx, spec) {

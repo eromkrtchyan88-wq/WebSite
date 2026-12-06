@@ -21,8 +21,13 @@ export function loadCodeGs(env) {
     return pattern.replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute);
   };
   const sheetRows = env.sheetRows;
+  // one sheet stands in for every tab; renaming a tab (the interior tab when its columns change)
+  // is recorded in env.renamedSheets and starts it empty, like the new tab the script then creates
   const sheet = {
     getLastRow: () => sheetRows.length,
+    getLastColumn: () => (sheetRows[0] || []).length,
+    getRange: (row, col, rows, cols) => ({ getValues: () => sheetRows.slice(row - 1, row - 1 + rows).map((r) => r.slice(col - 1, col - 1 + cols)) }),
+    setName: (name) => { (env.renamedSheets ||= []).push(name); sheetRows.length = 0; },
     appendRow: (r) => sheetRows.push(r),
     setFrozenRows: () => {}
   };

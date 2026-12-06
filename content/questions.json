@@ -1,5 +1,5 @@
 {
-  "_comment": "Screens in order. 'title', 'label', 'example' etc. are keys in content/i18n/*.json. 'showIf' controls branching. 'byType' screens take their content from 'types' below, keyed by the answer to screen 1. 'branch' limits a screen to one service chosen on the first screen (answers.service). 'variants' (interior screen 6) picks the room list whose 'showIf' holds (the last is the default) and stores the answer per variant as 'id@key'. 'extra' adds an optional note field ('id:extra') shown when its 'showIf' holds.",
+  "_comment": "Screens in order. 'title', 'label', 'example' etc. are keys in content/i18n/*.json. 'showIf' controls branching. 'byType' screens take their content from 'types' below, keyed by the answer to screen 1. 'branch' limits a screen to one service chosen on the first screen (answers.service). 'variants' (interior questions by type of space) picks the options, title or kind of the first variant whose 'showIf' holds (the last is the default) and stores the answer per variant as 'id@key'. 'extra' adds an optional note field ('id:extra') shown when its 'showIf' holds.",
   "screens": [
     {
       "id": "service",
@@ -22,7 +22,6 @@
     {
       "id": "spaceType",
       "branch": "interior",
-      "n": 1,
       "kind": "choice",
       "auto": true,
       "title": "i.spaceType.title",
@@ -60,45 +59,139 @@
     {
       "id": "purpose",
       "branch": "interior",
-      "n": 2,
       "kind": "choice",
       "auto": true,
       "title": "i.purpose.title",
-      "options": [
+      "showIf": {
+        "path": "spaceType",
+        "ne": "other"
+      },
+      "variants": [
         {
-          "value": "residence",
-          "label": "i.purpose.residence"
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "residence",
+              "label": "i.purpose.residence"
+            },
+            {
+              "value": "longRent",
+              "label": "i.purpose.longRent"
+            },
+            {
+              "value": "shortRent",
+              "label": "i.purpose.shortRent"
+            },
+            {
+              "value": "bothRent",
+              "label": "i.purpose.bothRent"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
         },
         {
-          "value": "longRent",
-          "label": "i.purpose.longRent"
+          "key": "office",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "office"
+          },
+          "options": [
+            {
+              "value": "ownCompany",
+              "label": "i.purpose.ownCompany"
+            },
+            {
+              "value": "privateOffice",
+              "label": "i.purpose.privateOffice"
+            },
+            {
+              "value": "coworking",
+              "label": "i.purpose.coworking"
+            },
+            {
+              "value": "forRent",
+              "label": "i.purpose.forRent"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
         },
         {
-          "value": "shortRent",
-          "label": "i.purpose.shortRent"
+          "key": "shop",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "shop"
+          },
+          "kind": "text",
+          "label": "i.purpose.shop.label",
+          "example": "i.purpose.shop.example"
         },
         {
-          "value": "bothRent",
-          "label": "i.purpose.bothRent"
-        },
-        {
-          "value": "business",
-          "label": "i.purpose.business"
-        },
-        {
-          "value": "other",
-          "label": "common.other",
-          "text": {
-            "label": "i.other.label",
-            "required": true
-          }
+          "key": "cafe",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "cafe"
+          },
+          "options": [
+            {
+              "value": "fastFood",
+              "label": "i.purpose.fastFood"
+            },
+            {
+              "value": "bar",
+              "label": "i.purpose.bar"
+            },
+            {
+              "value": "lounge",
+              "label": "i.purpose.lounge"
+            },
+            {
+              "value": "bistro",
+              "label": "i.purpose.bistro"
+            },
+            {
+              "value": "foodCourt",
+              "label": "i.purpose.foodCourt"
+            },
+            {
+              "value": "banquet",
+              "label": "i.purpose.banquet"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
         }
       ]
     },
     {
       "id": "areaM2",
       "branch": "interior",
-      "n": 3,
       "kind": "area",
       "unit": "unit.m2",
       "title": "i.areaM2.title",
@@ -108,7 +201,6 @@
     {
       "id": "condition",
       "branch": "interior",
-      "n": 4,
       "kind": "choice",
       "auto": true,
       "title": "i.condition.title",
@@ -146,7 +238,6 @@
     {
       "id": "occupants",
       "branch": "interior",
-      "n": 5,
       "kind": "numberFlags",
       "maxDigits": 4,
       "title": "i.occupants.title",
@@ -160,112 +251,56 @@
       "extra": {
         "label": "i.occupants.children",
         "showIf": {
-          "any": [
-            {
-              "path": "spaceType",
-              "in": [
-                "apartment",
-                "house"
-              ]
-            },
-            {
-              "all": [
-                {
-                  "path": "spaceType",
-                  "eq": "other"
-                },
-                {
-                  "path": "purpose",
-                  "in": [
-                    "residence",
-                    "longRent",
-                    "shortRent",
-                    "bothRent"
-                  ]
-                }
-              ]
-            }
+          "path": "spaceType",
+          "in": [
+            "apartment",
+            "house"
           ]
         }
-      }
-    },
-    {
-      "id": "zones",
-      "branch": "interior",
-      "n": 6,
-      "kind": "rooms",
-      "required": true,
-      "labelPrefix": "zone.",
-      "addLabel": "i.zones.add",
-      "addName": "i.zones.addName",
-      "title": "i.zones.title",
+      },
       "variants": [
         {
-          "key": "residential",
+          "key": "shopStaff",
           "showIf": {
-            "any": [
-              {
-                "path": "spaceType",
-                "in": [
-                  "apartment",
-                  "house"
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "path": "spaceType",
-                    "eq": "other"
-                  },
-                  {
-                    "path": "purpose",
-                    "in": [
-                      "residence",
-                      "longRent",
-                      "shortRent",
-                      "bothRent"
-                    ]
-                  }
-                ]
-              }
-            ]
+            "path": "spaceType",
+            "eq": "shop"
           },
-          "groups": [
-            {
-              "id": "residential",
-              "items": [
-                "livingRoom",
-                "kitchen",
-                "bedroom",
-                "children",
-                "bathroom",
-                "hallway",
-                "office"
-              ]
-            }
-          ]
+          "title": "i.occupants.shopStaff"
         },
         {
-          "key": "commercial",
-          "groups": [
-            {
-              "id": "commercial",
-              "items": [
-                "reception",
-                "workstation",
-                "hall",
-                "storage",
-                "restroom"
-              ]
-            }
-          ]
+          "key": "cafeStaff",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "cafe"
+          },
+          "title": "i.occupants.cafeStaff"
+        },
+        {
+          "key": "people"
         }
       ]
     },
     {
+      "id": "visitors",
+      "branch": "interior",
+      "kind": "numberFlags",
+      "maxDigits": 4,
+      "title": "i.visitors.title",
+      "subtitle": "i.occupants.subtitle",
+      "flags": [
+        {
+          "value": "unknown",
+          "label": "common.dontKnow"
+        }
+      ],
+      "showIf": {
+        "path": "spaceType",
+        "eq": "cafe"
+      }
+    },
+    {
       "id": "layout",
       "branch": "interior",
-      "n": 7,
       "kind": "choice",
       "auto": true,
       "title": "i.layout.title",
@@ -295,7 +330,6 @@
     {
       "id": "constraints",
       "branch": "interior",
-      "n": 8,
       "kind": "multi",
       "title": "i.constraints.title",
       "options": [
@@ -304,16 +338,8 @@
           "label": "i.constraints.walls"
         },
         {
-          "value": "utilities",
-          "label": "i.constraints.utilities"
-        },
-        {
           "value": "finishes",
           "label": "i.constraints.finishes"
-        },
-        {
-          "value": "rules",
-          "label": "i.constraints.rules"
         },
         {
           "value": "other",
@@ -338,7 +364,6 @@
     {
       "id": "retained",
       "branch": "interior",
-      "n": 9,
       "kind": "choice",
       "auto": false,
       "title": "i.retained.title",
@@ -379,100 +404,235 @@
     {
       "id": "functions",
       "branch": "interior",
-      "n": 10,
       "kind": "multi",
       "title": "i.functions.title",
-      "options": [
+      "showIf": {
+        "path": "spaceType",
+        "in": [
+          "apartment",
+          "house",
+          "office",
+          "cafe"
+        ]
+      },
+      "variants": [
         {
-          "value": "work",
-          "label": "i.functions.work"
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "work",
+              "label": "i.functions.work"
+            },
+            {
+              "value": "storage",
+              "label": "i.functions.storage"
+            },
+            {
+              "value": "dressing",
+              "label": "i.functions.dressing"
+            },
+            {
+              "value": "hobby",
+              "label": "i.functions.hobby"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.none",
+              "exclusive": true
+            }
+          ]
         },
         {
-          "value": "storage",
-          "label": "i.functions.storage"
+          "key": "office",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "office"
+          },
+          "options": [
+            {
+              "value": "reception",
+              "label": "i.functions.reception"
+            },
+            {
+              "value": "waiting",
+              "label": "i.functions.waiting"
+            },
+            {
+              "value": "meeting",
+              "label": "i.functions.meeting"
+            },
+            {
+              "value": "executive",
+              "label": "i.functions.executive"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.noNeed",
+              "exclusive": true
+            },
+            {
+              "value": "undecided",
+              "label": "i.functions.undecided",
+              "exclusive": true
+            }
+          ]
         },
         {
-          "value": "dressing",
-          "label": "i.functions.dressing"
-        },
-        {
-          "value": "hobby",
-          "label": "i.functions.hobby"
-        },
-        {
-          "value": "guests",
-          "label": "i.functions.guests"
-        },
-        {
-          "value": "accessible",
-          "label": "i.functions.accessible"
-        },
-        {
-          "value": "other",
-          "label": "common.other",
-          "text": {
-            "label": "i.other.label",
-            "required": true
-          }
-        },
-        {
-          "value": "none",
-          "label": "i.functions.none",
-          "exclusive": true
+          "key": "cafe",
+          "options": [
+            {
+              "value": "bar",
+              "label": "i.functions.bar"
+            },
+            {
+              "value": "outdoor",
+              "label": "i.functions.outdoor"
+            },
+            {
+              "value": "pickup",
+              "label": "i.functions.pickup"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.noNeed",
+              "exclusive": true
+            },
+            {
+              "value": "undecided",
+              "label": "i.functions.undecided",
+              "exclusive": true
+            }
+          ]
         }
       ]
     },
     {
       "id": "systems",
       "branch": "interior",
-      "n": 11,
       "kind": "multi",
       "title": "i.systems.title",
-      "options": [
+      "variants": [
         {
-          "value": "lighting",
-          "label": "i.systems.lighting"
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "lighting",
+              "label": "i.systems.lighting"
+            },
+            {
+              "value": "outlets",
+              "label": "i.systems.outlets"
+            },
+            {
+              "value": "smart",
+              "label": "i.systems.smart"
+            },
+            {
+              "value": "soundproof",
+              "label": "i.systems.soundproof"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.systems.none",
+              "exclusive": true
+            },
+            {
+              "value": "unknown",
+              "label": "common.dontKnow",
+              "exclusive": true
+            }
+          ]
         },
         {
-          "value": "outlets",
-          "label": "i.systems.outlets"
-        },
-        {
-          "value": "smart",
-          "label": "i.systems.smart"
-        },
-        {
-          "value": "climate",
-          "label": "i.systems.climate"
-        },
-        {
-          "value": "soundproof",
-          "label": "i.systems.soundproof"
-        },
-        {
-          "value": "other",
-          "label": "common.other",
-          "text": {
-            "label": "i.other.label",
-            "required": true
-          }
-        },
-        {
-          "value": "none",
-          "label": "i.systems.none",
-          "exclusive": true
-        },
-        {
-          "value": "unknown",
-          "label": "common.dontKnow",
-          "exclusive": true
+          "key": "business",
+          "options": [
+            {
+              "value": "lighting",
+              "label": "i.systems.lighting"
+            },
+            {
+              "value": "outlets",
+              "label": "i.systems.outlets"
+            },
+            {
+              "value": "climate",
+              "label": "i.systems.climate"
+            },
+            {
+              "value": "soundproof",
+              "label": "i.systems.soundproof"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.systems.none",
+              "exclusive": true
+            },
+            {
+              "value": "unknown",
+              "label": "common.dontKnow",
+              "exclusive": true
+            }
+          ]
         }
       ]
     },
     {
       "id": "style",
       "branch": "interior",
-      "n": 12,
       "kind": "multi",
       "title": "i.style.title",
       "max": 2,
@@ -520,7 +680,6 @@
     {
       "id": "interiorPriorities",
       "branch": "interior",
-      "n": 13,
       "kind": "multi",
       "title": "i.interiorPriorities.title",
       "max": 2,
@@ -551,7 +710,6 @@
     {
       "id": "fitoutBudget",
       "branch": "interior",
-      "n": 14,
       "kind": "budget",
       "title": "i.fitoutBudget.title",
       "example": "i.fitoutBudget.hint",
@@ -569,7 +727,6 @@
     {
       "id": "deadline",
       "branch": "interior",
-      "n": 15,
       "kind": "choice",
       "auto": true,
       "title": "i.deadline.title",

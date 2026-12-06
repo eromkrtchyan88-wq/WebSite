@@ -100,18 +100,24 @@ Everything is in `content/questions.json`:
   A screen with `"branch": "architecture"` appears only on that path. Answers of the other branch
   stay saved (switching back restores them) but are never used for the price, the gift or the
   request. `branchFields` lists answers kept on the result page (e.g. `package`) that belong to
-  one branch. Interior: questions 01–15 (`n`), then `interiorPayment` (the payment screen with the
+  one branch. Interior: the questions for the chosen type of space (01 `spaceType`; a question is
+  left out with `showIf`, e.g. no purpose for "Այլ", no dedicated areas for a shop, the number of
+  visitors only for a café), then `interiorPayment` (the payment screen with the
   same options, stored separately) and the interior result page (`js/interior-result.js`): four
   packages from `interior` in `questions.json` (names and included services only), and the
   estimate asked from the Apps Script (`js/quote.js`, `"action": "quote"`). No interior price is
   calculated or stored in the site. Interior answer ids never repeat architecture ids
   (e.g. `interiorPriorities`).
 - **`area`** kind: m² with up to two decimals (70,5 or 70.5); invalid input shows `error`.
-- **`variants`**: a `rooms` screen whose list depends on earlier answers (interior 06: residential or
-  commercial). The first variant whose `showIf` holds is used; the answer is stored per variant
-  (`zones@residential`). `"required": true` needs at least one room.
+- **`variants`**: a screen whose options, title or kind depend on earlier answers. The interior
+  questions use it for the type of space: 02 purpose (homes, office, café; a shop writes its kind in a
+  text field), 05 the number of people (staff for a shop or a café), 10 dedicated areas and 11
+  technical requirements. Each variant has a `key`, a `showIf` (the last one is the default) and
+  the fields it replaces (`options`, `title`, `kind`, `label`, `example`). The answer is stored per
+  variant (`purpose@office`), so changing the type of space starts that question afresh.
+  `"required": true` on a `rooms` screen needs at least one room.
 - **`extra`**: an optional note field under the answer, shown when its `showIf` holds, stored as
-  `<id>:extra` (children's ages on 05, items to keep on 09).
+  `<id>:extra` (children's ages for an apartment or a house, items to keep).
 - **`max`** with **`hint`**: e.g. at most two styles. Options with `"exclusive": true` ("Չկան",
   "Դեռ չգիտեմ") stay selectable and clear the others.
 - **`types`**: per building type, the room groups for screen 9 (`rooms.groups[].items`), and the

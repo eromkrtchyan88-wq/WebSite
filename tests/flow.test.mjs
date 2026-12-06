@@ -227,15 +227,25 @@ test('architecture: screen 0, then the unchanged questionnaire; Back from "type"
   assert.deepEqual(ids(a).slice(0, 3), ['service', 'type', 'land']);
 });
 
-const I15 = ['spaceType', 'purpose', 'areaM2', 'condition', 'occupants', 'zones', 'layout', 'constraints', 'retained',
+// every interior question; which of them are asked depends on the type of space (see the path test)
+const I15 = ['spaceType', 'purpose', 'areaM2', 'condition', 'occupants', 'visitors', 'layout', 'constraints', 'retained',
   'functions', 'systems', 'style', 'interiorPriorities', 'fitoutBudget', 'deadline'];
 const screen = (id) => flow.findScreen(content, id);
 const done = (id, answers) => flow.isComplete(content, flow.resolveScreen(content, screen(id), answers), answers);
 
-test('interior: the 15 questions in order, then payment and the result; no architecture screen', () => {
-  const a = { service: 'interior', type: 'house', land: { value: 600 }, payment: 'half' };
-  assert.deepEqual(ids(a), ['service', ...I15, 'interiorPayment']);
-  assert.deepEqual(I15.map((id) => screen(id).n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+test('interior: the questions of each type of space in order, then payment and the result; no architecture screen', () => {
+  const all = I15;
+  const without = (...drop) => all.filter((id) => !drop.includes(id));
+  const expected = {
+    apartment: without('visitors'), house: without('visitors'), office: without('visitors'),
+    shop: without('visitors', 'functions'), cafe: all, other: without('purpose', 'visitors', 'functions')
+  };
+  for (const [spaceType, list] of Object.entries(expected)) {
+    const a = { service: 'interior', spaceType, type: 'house', land: { value: 600 }, payment: 'half' };
+    assert.deepEqual(ids(a), ['service', ...list, 'interiorPayment'], spaceType);
+  }
+  assert.equal(screen('zones'), null, 'no rooms question');
+  const a = { service: 'interior', spaceType: 'apartment' };
   assert.equal(flow.prevScreenId(content, 'spaceType', a), 'service');
   assert.equal(flow.nextScreenId(content, 'deadline', a), 'interiorPayment');
   assert.equal(flow.nextScreenId(content, 'interiorPayment', a), flow.RESULT);
@@ -244,7 +254,6 @@ test('interior: the 15 questions in order, then payment and the result; no archi
     assert.ok(!flow.isVisible(content, s.id, a), s.id);
   }
 });
-
 test('interior payment reuses the payment screen and option ids, stored separately', () => {
   const p = screen('payment'); const ip = screen('interiorPayment');
   assert.deepEqual(ip.options, p.options);
@@ -290,9 +299,14 @@ test('"Այլ" needs the text; stale text of a deselected option is dropped', ()
 });
 
 test('multi-select: exclusive options and the limit of two', () => {
-  for (const [id, excl] of [['constraints', ['none', 'unknown']], ['functions', ['none']], ['systems', ['none', 'unknown']], ['style', ['designer']]]) {
-    assert.deepEqual(screen(id).options.filter((o) => o.exclusive).map((o) => o.value), excl, id);
-  }
+  const ex = (id, spaceType) => flow.resolveScreen(content, screen(id), { spaceType }).options.filter((o) => o.exclusive).map((o) => o.value);
+  assert.deepEqual(ex('constraints', 'apartment'), ['none', 'unknown']);
+  assert.deepEqual(ex('functions', 'apartment'), ['none']);
+  assert.deepEqual(ex('functions', 'office'), ['none', 'undecided']);
+  assert.deepEqual(ex('functions', 'cafe'), ['none', 'undecided']);
+  assert.deepEqual(ex('systems', 'house'), ['none', 'unknown']);
+  assert.deepEqual(ex('systems', 'shop'), ['none', 'unknown']);
+  assert.deepEqual(ex('style', 'apartment'), ['designer']);
   assert.equal(screen('style').max, 2);
   assert.equal(screen('interiorPriorities').max, 2);
   const a = { service: 'interior' };
@@ -301,48 +315,79 @@ test('multi-select: exclusive options and the limit of two', () => {
   assert.ok(!done('interiorPriorities', { ...a, interiorPriorities: ['comfort', 'looks', 'tech'] }));
   assert.ok(!done('constraints', { ...a, constraints: [] }));
 });
-
-test('zones (06): residential or commercial list, at least one room, kept per list', () => {
-  const res = { service: 'interior', spaceType: 'apartment' };
-  const com = { service: 'interior', spaceType: 'office' };
-  const items = (a) => flow.resolveScreen(content, screen('zones'), a).groups.flatMap((g) => g.items);
-  assert.deepEqual(items(res), ['livingRoom', 'kitchen', 'bedroom', 'children', 'bathroom', 'hallway', 'office']);
-  assert.deepEqual(items(com), ['reception', 'workstation', 'hall', 'storage', 'restroom']);
-  assert.deepEqual(items({ ...res, spaceType: 'house' }), items(res));
-  assert.deepEqual(items({ service: 'interior', spaceType: 'other', purpose: 'residence' }), items(res));
-  assert.deepEqual(items({ service: 'interior', spaceType: 'other', purpose: 'business' }), items(com));
-  assert.equal(flow.answerKey(screen('zones'), res), 'zones@residential');
-  assert.equal(flow.answerKey(screen('zones'), com), 'zones@commercial');
-  assert.ok(!done('zones', res));
-  assert.ok(!done('zones', { ...res, 'zones@residential': { counts: { kitchen: 0 } } }));
-  assert.ok(done('zones', { ...res, 'zones@residential': { counts: { kitchen: 1 } } }));
-  assert.ok(done('zones', { ...res, 'zones@residential': { counts: {}, custom: [{ name: 'Լոջա', qty: 1 }] } }));
-  // the residential list does not count for an office
-  const both = { 'zones@residential': { counts: { kitchen: 1 } }, 'zones@commercial': { counts: { hall: 1 } } };
-  assert.ok(!done('zones', { ...com, 'zones@residential': { counts: { kitchen: 1 } } }));
-  const active = flow.activeAnswers(content, { ...com, ...both });
-  assert.equal(active['zones@residential'], undefined);
-  assert.deepEqual(active['zones@commercial'], { counts: { hall: 1 } });
+test('options by type of space: purpose (02), dedicated areas (10), technical requirements (11), restrictions (08)', () => {
+  const opts = (id, spaceType) => {
+    const spec = flow.resolveScreen(content, screen(id), { service: 'interior', spaceType });
+    return spec.kind === 'text' ? 'text' : spec.options.map((o) => o.value);
+  };
+  for (const home of ['apartment', 'house']) {
+    assert.deepEqual(opts('purpose', home), ['residence', 'longRent', 'shortRent', 'bothRent', 'other'], home);
+    assert.deepEqual(opts('functions', home), ['work', 'storage', 'dressing', 'hobby', 'other', 'none'], home);
+    assert.deepEqual(opts('systems', home), ['lighting', 'outlets', 'smart', 'soundproof', 'other', 'none', 'unknown'], home);
+  }
+  assert.deepEqual(opts('purpose', 'office'), ['ownCompany', 'privateOffice', 'coworking', 'forRent', 'other']);
+  assert.deepEqual(opts('purpose', 'shop'), 'text');
+  assert.deepEqual(opts('purpose', 'cafe'), ['fastFood', 'bar', 'lounge', 'bistro', 'foodCourt', 'banquet', 'other']);
+  assert.deepEqual(opts('functions', 'office'), ['reception', 'waiting', 'meeting', 'executive', 'other', 'none', 'undecided']);
+  assert.deepEqual(opts('functions', 'cafe'), ['bar', 'outdoor', 'pickup', 'other', 'none', 'undecided']);
+  for (const t of ['office', 'shop', 'cafe', 'other']) {
+    assert.deepEqual(opts('systems', t), ['lighting', 'outlets', 'climate', 'soundproof', 'other', 'none', 'unknown'], t);
+  }
+  for (const t of ['apartment', 'house', 'office', 'shop', 'cafe', 'other']) {
+    assert.deepEqual(opts('constraints', t), ['walls', 'finishes', 'other', 'none', 'unknown'], t);
+  }
+  // titles of 05 for a shop and a café; a café also gets the number of visitors
+  const title = (id, spaceType) => flow.resolveScreen(content, screen(id), { spaceType }).title;
+  assert.equal(title('occupants', 'apartment'), 'i.occupants.title');
+  assert.equal(title('occupants', 'shop'), 'i.occupants.shopStaff');
+  assert.equal(title('occupants', 'cafe'), 'i.occupants.cafeStaff');
+  assert.ok(flow.isVisible(content, 'visitors', { service: 'interior', spaceType: 'cafe' }));
+  assert.ok(done('visitors', { service: 'interior', spaceType: 'cafe', visitors: { value: 40, flag: null } }));
+  assert.ok(!done('visitors', { service: 'interior', spaceType: 'cafe' }));
 });
 
+test('a shop writes its kind; answers of another type of space are not used', () => {
+  const shop = { service: 'interior', spaceType: 'shop' };
+  assert.equal(flow.answerKey(screen('purpose'), shop), 'purpose@shop');
+  assert.ok(!done('purpose', shop));
+  assert.ok(!done('purpose', { ...shop, 'purpose@shop': '  ' }));
+  assert.ok(done('purpose', { ...shop, 'purpose@shop': 'Հագուստի' }));
+  // apartment and house share their lists, so switching between them keeps the answers
+  assert.equal(flow.answerKey(screen('functions'), { spaceType: 'house' }), flow.answerKey(screen('functions'), { spaceType: 'apartment' }));
+  const answers = { service: 'interior', spaceType: 'office', 'purpose@home': 'residence', 'purpose@home:text': 'x', 'purpose@office': 'other',
+    'purpose@office:text': 'Ստուդիա', 'functions@home': ['work'], 'functions@office': ['meeting'], 'systems@home': ['smart'], 'systems@business': ['climate'] };
+  const a = flow.activeAnswers(content, answers);
+  assert.equal(a['purpose@home'], undefined); assert.equal(a['purpose@home:text'], undefined);
+  assert.equal(a['purpose@office'], 'other'); assert.equal(a['purpose@office:text'], 'Ստուդիա');
+  assert.equal(a['functions@home'], undefined); assert.deepEqual(a['functions@office'], ['meeting']);
+  assert.equal(a['systems@home'], undefined); assert.deepEqual(a['systems@business'], ['climate']);
+  // the text of "Այլ" goes when another option is chosen
+  const b = flow.activeAnswers(content, { ...answers, 'purpose@office': 'coworking' });
+  assert.equal(b['purpose@office:text'], undefined);
+  // "Այլ" (other) has no purpose and no dedicated areas; a shop has no dedicated areas
+  const other = flow.activeAnswers(content, { ...answers, spaceType: 'other' });
+  assert.equal(other['purpose@office'], undefined); assert.equal(other['functions@office'], undefined);
+  assert.equal(flow.firstIncomplete(content, { service: 'interior', spaceType: 'shop' }), 'purpose');
+});
 test('optional notes: children only for homes, kept items only when something is kept', () => {
   const occ = screen('occupants');
   assert.ok(flow.evalCond(occ.extra.showIf, { spaceType: 'apartment' }));
   assert.ok(!flow.evalCond(occ.extra.showIf, { spaceType: 'shop' }));
-  assert.ok(done('occupants', { service: 'interior', occupants: { value: 3, flag: null } }));
-  assert.ok(done('occupants', { service: 'interior', occupants: { value: null, flag: 'unknown' } }));
-  assert.ok(!done('occupants', { service: 'interior', occupants: { value: 0, flag: null } }));
-  const shop = flow.activeAnswers(content, { service: 'interior', spaceType: 'shop', occupants: { value: 3 }, 'occupants:extra': '5 տարեկան' });
-  assert.equal(shop['occupants:extra'], undefined);
-  const home = flow.activeAnswers(content, { service: 'interior', spaceType: 'house', occupants: { value: 3 }, 'occupants:extra': '5 տարեկան' });
-  assert.equal(home['occupants:extra'], '5 տարեկան');
+  assert.ok(!flow.evalCond(occ.extra.showIf, { spaceType: 'other' }));
+  const home = { service: 'interior', spaceType: 'house' };
+  assert.ok(done('occupants', { ...home, 'occupants@people': { value: 3, flag: null } }));
+  assert.ok(done('occupants', { ...home, 'occupants@people': { value: null, flag: 'unknown' } }));
+  assert.ok(!done('occupants', { ...home, 'occupants@people': { value: 0, flag: null } }));
+  const shop = flow.activeAnswers(content, { service: 'interior', spaceType: 'shop', 'occupants@shopStaff': { value: 3 }, 'occupants@shopStaff:extra': '5 տարեկան' });
+  assert.equal(shop['occupants@shopStaff:extra'], undefined);
+  const kept = flow.activeAnswers(content, { ...home, 'occupants@people': { value: 3 }, 'occupants@people:extra': '5 տարեկան' });
+  assert.equal(kept['occupants@people:extra'], '5 տարեկան');
   assert.equal(screen('retained').auto, false);
   const none = flow.activeAnswers(content, { service: 'interior', retained: 'nothing', 'retained:extra': 'բազմոց' });
   assert.equal(none['retained:extra'], undefined);
-  const kept = flow.activeAnswers(content, { service: 'interior', retained: 'both', 'retained:extra': 'բազմոց' });
-  assert.equal(kept['retained:extra'], 'բազմոց');
+  const keep = flow.activeAnswers(content, { service: 'interior', retained: 'both', 'retained:extra': 'բազմոց' });
+  assert.equal(keep['retained:extra'], 'բազմոց');
 });
-
 test('fit-out budget (14): amount and currency, or undecided', () => {
   const a = { service: 'interior' };
   assert.ok(done('fitoutBudget', { ...a, fitoutBudget: { value: 5000000, currency: 'AMD', flag: null } }));
@@ -352,8 +397,8 @@ test('fit-out budget (14): amount and currency, or undecided', () => {
 
 test('switching to architecture drops every interior answer', () => {
   const answers = {
-    service: 'architecture', type: 'house', spaceType: 'apartment', areaM2: 70.5, 'zones@residential': { counts: { kitchen: 1 } },
-    'occupants:extra': 'x', interiorPriorities: ['comfort'], fitoutBudget: { value: 1, currency: 'AMD' }, interiorPayment: 'half',
+    service: 'architecture', type: 'house', spaceType: 'cafe', areaM2: 70.5, 'purpose@cafe': 'bar', 'purpose@cafe:text': 'x',
+    'occupants@cafeStaff': { value: 3 }, visitors: { value: 40 }, 'functions@cafe': ['bar'], 'systems@business': ['climate'], interiorPriorities: ['comfort'], fitoutBudget: { value: 1, currency: 'AMD' }, interiorPayment: 'half',
     interiorPackage: 'i2'
   };
   const a = flow.activeAnswers(content, answers);

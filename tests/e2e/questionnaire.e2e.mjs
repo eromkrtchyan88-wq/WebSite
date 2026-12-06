@@ -263,9 +263,9 @@ async function openResult(page, H, answers) {
 }
 
 const INTERIOR = {
-  service: 'interior', spaceType: 'apartment', purpose: 'residence', areaM2: 70.5, condition: 'partial', occupants: { value: 3, flag: null },
-  'zones@residential': { counts: { kitchen: 1 } }, layout: 'keep', constraints: ['none'], retained: 'nothing', functions: ['none'],
-  systems: ['unknown'], style: ['loft'], interiorPriorities: ['comfort'], fitoutBudget: { value: null, currency: 'AMD', flag: 'undecided' },
+  service: 'interior', spaceType: 'apartment', 'purpose@home': 'residence', areaM2: 70.5, condition: 'partial', 'occupants@people': { value: 3, flag: null },
+  layout: 'keep', constraints: ['none'], retained: 'nothing', 'functions@home': ['none'],
+  'systems@home': ['unknown'], style: ['loft'], interiorPriorities: ['comfort'], fitoutBudget: { value: null, currency: 'AMD', flag: 'undecided' },
   deadline: 'none', interiorPayment: 'half'
 };
 
@@ -305,7 +305,7 @@ const scenarios = [
       assert.equal(await H.btn(d['nav.back']).count(), 0, 'no Back on the first screen');
     }
   }],
-  ['interior: all 15 questions, validation, payment, temporary page; no prices', async (H, page) => {
+  ['interior apartment: every question, validation, payment, result; no prices', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.interior');
     // 01 "Այլ" needs the text
     await H.expectScreen('spaceType');
@@ -316,7 +316,9 @@ const scenarios = [
     await H.back(); await H.expectScreen('service');
     await H.tap('service.interior'); await H.expectScreen('spaceType');
     await H.tap('i.spaceType.apartment');
-    await H.expectScreen('purpose'); await H.tap('i.purpose.residence');
+    await H.expectScreen('purpose');
+    assert.equal(await page.getByText(t('i.purpose.ownCompany'), { exact: true }).count(), 0, 'office purposes only for an office');
+    await H.tap('i.purpose.residence');
     // 03 decimal area
     await H.expectScreen('areaM2');
     assert.ok(await H.btn(t('nav.next')).isDisabled());
@@ -332,24 +334,17 @@ const scenarios = [
     // 05 number or "don't know", children field for homes
     await H.expectScreen('occupants');
     assert.ok(await page.getByText(t('i.occupants.children')).isVisible());
+    assert.equal(await page.textContent('h1'), t('i.occupants.title'));
     await H.type('#num', '4'); await page.fill('#extra', '3 և 7 տարեկան'); await H.next();
-    // 06 residential list, at least one room
-    await H.expectScreen('zones');
-    assert.ok(await page.getByText(t('zone.children')).isVisible());
-    assert.equal(await page.getByText(t('zone.reception')).count(), 0);
-    assert.ok(await H.btn(t('nav.next')).isDisabled(), 'needs one room');
-    await page.getByRole('button', { name: hy['a11y.increase'].replace('{item}', t('zone.kitchen')) }).click();
-    assert.ok(!(await H.btn(t('nav.next')).isDisabled()));
-    await H.btn('+ ' + t('i.zones.add')).click();
-    await H.type('#custom-name', 'Լոջա'); await H.btn(t('rooms.addConfirm')).click();
-    await H.next();
+    // no rooms question, no number of visitors
     await H.expectScreen('layout'); await H.tap('i.layout.combine');
     // 08 exclusive answers
     await H.expectScreen('constraints');
     await H.tap('i.constraints.walls'); await H.tap('i.constraints.none');
     assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1, '"Չկան" clears the others');
-    await H.tap('i.constraints.utilities');
+    await H.tap('i.constraints.finishes');
     assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1, 'a specific answer clears "Չկան"');
+    assert.deepEqual(await page.$$eval('[data-opt]', (els) => els.map((e) => e.dataset.opt)), ['walls', 'finishes', 'other', 'none', 'unknown']);
     await H.tap('common.other');
     assert.ok(await H.btn(t('nav.next')).isDisabled());
     await page.fill('#opt-text', 'Սյուն'); await H.next();
@@ -358,8 +353,13 @@ const scenarios = [
     await H.tap('i.retained.nothing'); assert.equal(await page.locator('#extra').count(), 0);
     await H.tap('i.retained.both'); assert.ok(await page.locator('#extra').isVisible());
     await page.fill('#extra', 'բազմոց'); await H.next();
-    await H.expectScreen('functions'); await H.tap('i.functions.work'); await H.next();
-    await H.expectScreen('systems'); await H.tap('common.dontKnow'); await H.next();
+    await H.expectScreen('functions');
+    assert.deepEqual(await page.$$eval('[data-opt]', (els) => els.map((e) => e.dataset.opt)), ['work', 'storage', 'dressing', 'hobby', 'other', 'none']);
+    await H.tap('i.functions.work'); await H.next();
+    await H.expectScreen('systems');
+    assert.deepEqual(await page.$$eval('[data-opt]', (els) => els.map((e) => e.dataset.opt)),
+      ['lighting', 'outlets', 'smart', 'soundproof', 'other', 'none', 'unknown'], 'no heating or air conditioning for a home');
+    await H.tap('common.dontKnow'); await H.next();
     // 12 at most two; the exclusive answer stays available
     await H.expectScreen('style');
     assert.equal(await page.textContent('.hint'), t('i.maxTwo'));
@@ -389,15 +389,20 @@ const scenarios = [
     assert.equal(MOCK.env.mails.length, 0, 'nothing sent');
     const s = await stored(page);
     assert.equal(s.answers.areaM2, 70.5);
-    assert.deepEqual(s.answers['zones@residential'], { counts: { kitchen: 1 }, custom: [{ name: 'Լոջա', qty: 1 }] });
+    assert.equal(s.answers['purpose@home'], 'residence');
+    assert.deepEqual(s.answers['functions@home'], ['work']);
     assert.equal(s.answers.payment, undefined, 'architecture payment untouched');
     await page.getByRole('button', { name: t('nav.back'), exact: true }).click(); await H.expectScreen('interiorPayment');
     assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), t('q.payment.three'));
   }],
-  ['interior: resume after reload, language switch, commercial rooms', async (H, page) => {
+  ['interior: resume after reload, language switch; office, shop, café and other get their own questions', async (H, page) => {
+    const opts = () => page.$$eval('[data-opt]', (els) => els.map((e) => e.dataset.opt));
+    const labels = () => page.$$eval('.option .option-label', (els) => els.map((e) => e.textContent));
     await H.expectScreen('service'); await H.tap('service.interior');
     await H.expectScreen('spaceType'); await H.tap('i.spaceType.office');
-    await H.expectScreen('purpose'); await H.tap('i.purpose.business');
+    await H.expectScreen('purpose');
+    assert.deepEqual(await labels(), ['ownCompany', 'privateOffice', 'coworking', 'forRent'].map((k) => t('i.purpose.' + k)).concat(t('common.other')));
+    await H.tap('i.purpose.coworking');
     await H.expectScreen('areaM2'); await H.type('#num', '120.25'); await H.next();
     await H.expectScreen('condition');
     await page.reload(); await H.expectScreen('condition');
@@ -411,24 +416,68 @@ const scenarios = [
     await switchLang(page, 'ՀՅ');
     await H.next(); await H.expectScreen('condition'); await H.tap('i.condition.unfinished');
     await H.expectScreen('occupants');
+    assert.equal(await page.textContent('h1'), t('i.occupants.title'));
     assert.equal(await page.locator('#extra').count(), 0, 'no children field for an office');
     await H.tap('common.dontKnow'); await H.next();
-    await H.expectScreen('zones');
-    assert.ok(await page.getByText(t('zone.reception')).isVisible());
-    assert.equal(await page.getByText(t('zone.children')).count(), 0);
-    // back to 01 → apartment: the residential list starts empty, the office list is kept
-    await page.getByRole('button', { name: hy['a11y.increase'].replace('{item}', t('zone.hall')) }).click();
-    for (const id of ['occupants', 'condition', 'areaM2', 'purpose', 'spaceType']) { await H.back(); await H.expectScreen(id); }
-    await H.tap('i.spaceType.apartment');
-    for (const id of ['purpose', 'areaM2', 'condition', 'occupants']) {
-      await H.expectScreen(id);
-      if (id === 'purpose') await H.tap('i.purpose.residence'); else if (id === 'condition') await H.tap('i.condition.unfinished'); else await H.next();
-    }
-    await H.expectScreen('zones');
-    assert.ok(await H.btn(t('nav.next')).isDisabled(), 'residential list is empty');
-    assert.equal((await stored(page)).answers['zones@commercial'].counts.hall, 1);
-    await H.back(); await H.expectScreen('occupants');
-    assert.ok(await page.locator('#extra').isVisible(), 'children field for an apartment');
+    await H.expectScreen('layout'); await H.tap('i.layout.keep');
+    await H.expectScreen('constraints'); await H.tap('i.constraints.none'); await H.next();
+    await H.expectScreen('retained'); await H.tap('i.retained.nothing'); await H.next();
+    await H.expectScreen('functions');
+    assert.deepEqual(await opts(), ['reception', 'waiting', 'meeting', 'executive', 'other', 'none', 'undecided']);
+    assert.equal(await page.textContent('[data-opt="none"] .option-label'), t('i.functions.noNeed'));
+    await H.tap('i.functions.meeting'); await H.tap('i.functions.undecided');
+    assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1, '"Դեռ չեմ կողմնորոշվել" clears the others');
+    await H.next();
+    await H.expectScreen('systems');
+    assert.deepEqual(await opts(), ['lighting', 'outlets', 'climate', 'soundproof', 'other', 'none', 'unknown'], 'no smart home outside homes');
+
+    // shop: what kind of shop (written), staff, no dedicated areas
+    for (const id of ['functions', 'retained', 'constraints', 'layout', 'occupants', 'condition', 'areaM2', 'purpose', 'spaceType']) { await H.back(); await H.expectScreen(id); }
+    await H.tap('i.spaceType.shop');
+    await H.expectScreen('purpose');
+    assert.equal(await page.locator('.option').count(), 0, 'no options for a shop');
+    assert.equal(await page.textContent('label[for="text"]'), t('i.purpose.shop.label'));
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#text', 'Հագուստի խանութ'); await H.next();
+    await H.expectScreen('areaM2'); await H.next();
+    await H.expectScreen('condition'); await H.tap('i.condition.unfinished');
+    await H.expectScreen('occupants');
+    assert.equal(await page.textContent('h1'), t('i.occupants.shopStaff'));
+    await H.type('#num', '3'); await H.next();
+    await H.expectScreen('layout'); await H.tap('i.layout.keep');
+    await H.expectScreen('constraints'); await H.next();
+    await H.expectScreen('retained'); await H.next();
+    await H.expectScreen('systems', 'no dedicated areas for a shop');
+    assert.deepEqual(await opts(), ['lighting', 'outlets', 'climate', 'soundproof', 'other', 'none', 'unknown']);
+
+    // café: its purposes, staff, then the number of people using the space, its own dedicated areas
+    for (const id of ['retained', 'constraints', 'layout', 'occupants', 'condition', 'areaM2', 'purpose', 'spaceType']) { await H.back(); await H.expectScreen(id); }
+    await H.tap('i.spaceType.cafe');
+    await H.expectScreen('purpose');
+    assert.deepEqual(await labels(), ['fastFood', 'bar', 'lounge', 'bistro', 'foodCourt', 'banquet'].map((k) => t('i.purpose.' + k)).concat(t('common.other')));
+    await H.tap('i.purpose.lounge');
+    await H.expectScreen('areaM2'); await H.next();
+    await H.expectScreen('condition'); await H.tap('i.condition.unfinished');
+    await H.expectScreen('occupants');
+    assert.equal(await page.textContent('h1'), t('i.occupants.cafeStaff'));
+    await H.type('#num', '8'); await H.next();
+    await H.expectScreen('visitors');
+    assert.equal(await page.textContent('h1'), t('i.visitors.title'));
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#num', '60'); await H.next();
+    await H.expectScreen('layout'); await H.tap('i.layout.keep');
+    await H.expectScreen('constraints'); await H.next();
+    await H.expectScreen('retained'); await H.next();
+    await H.expectScreen('functions');
+    assert.deepEqual(await opts(), ['bar', 'outdoor', 'pickup', 'other', 'none', 'undecided']);
+
+    // other: no purpose and no dedicated areas
+    for (const id of ['retained', 'constraints', 'layout', 'visitors', 'occupants', 'condition', 'areaM2', 'purpose', 'spaceType']) { await H.back(); await H.expectScreen(id); }
+    await H.tap('common.other'); await page.fill('#opt-text', 'Ստուդիա'); await H.next();
+    await H.expectScreen('areaM2', 'no purpose question for "Այլ"');
+    const s = await stored(page);
+    assert.equal(s.answers['purpose@shop'], 'Հագուստի խանութ', 'answers of each type of space are kept for going back');
+    assert.equal(s.answers['purpose@cafe'], 'lounge');
   }],
   ['switching branches keeps the architecture answers, transfers nothing', async (H, page) => {
     await start(H, page, 'type.house');
@@ -555,7 +604,7 @@ const scenarios = [
     assert.deepEqual((await stored(page)).answers, {});
   }],
   ['interior request: contact, one request on double click, confirmation with its number', async (H, page) => {
-    await openInterior(page, H, { interiorPackage: 'i3', 'occupants:extra': '5 տարեկան', 'spaceType:text': 'stale' });
+    await openInterior(page, H, { interiorPackage: 'i3', 'occupants@people:extra': '5 տարեկան', 'spaceType:text': 'stale', 'purpose@office': 'coworking' });
     await page.waitForSelector('#fee');
     await page.click('#send'); await H.expectScreen('contact');
     assert.equal(await page.textContent('h1'), t('contact.title'));
@@ -578,11 +627,16 @@ const scenarios = [
       'pricingVersion', 'service', 'total', 'totalMax', 'utm', 'website'].sort());
     assert.deepEqual([d.action, d.service, d.areaM2, d.package, d.payment, d.total, d.totalMax, d.method, d.contact],
       ['submit', 'interior', '70.5', 'i3', 'half', 211500, 282000, 'whatsapp', '+374 77000000']);
-    assert.equal(Object.keys(d.answers).filter((k) => !/Text$|children|Notes$/.test(k)).length, 14, 'the other 14 answers');
+    assert.deepEqual(Object.keys(d.answers).filter((k) => !/Text$|children|Notes$/.test(k)),
+      ['spaceType', 'purpose', 'condition', 'occupants', 'visitors', 'layout', 'constraints', 'retained', 'functions', 'systems', 'style',
+        'priorities', 'fitoutBudget', 'deadline'], 'every answer but the area');
     assert.equal(d.answers.areaM2, undefined, 'area stored once');
     assert.equal(d.answers.spaceTypeText, null, 'stale text dropped');
     assert.equal(d.answers.children, '5 տարեկան');
-    assert.deepEqual(d.answers.zones, { variant: 'residential', counts: { kitchen: 1 }, custom: [] });
+    assert.equal(d.answers.purpose, 'residence', 'the apartment’s purpose, not the office one');
+    assert.deepEqual([d.answers.occupants, d.answers.visitors], [{ value: 3, flag: null }, null], 'no visitors for an apartment');
+    assert.deepEqual([d.answers.functions, d.answers.systems], [['none'], ['unknown']]);
+    assert.equal(d.answers.zones, undefined, 'no rooms question');
     assert.deepEqual(d.utm, { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' });
     assert.deepEqual((await stored(page)).answers, {}, 'answers cleared');
     await page.reload(); await H.expectScreen('confirm');
@@ -639,14 +693,15 @@ const scenarios = [
       v: 1, lang: 'hy', screen: 'result', answers: { service: 'interior', type: 'house', package: 'architecture', payment: 'half' }, utm: {}
     })));
     await page.reload();
-    await H.expectScreen('result');
+    // the interior questions are not answered: the first one is asked, no result page
+    await H.expectScreen('spaceType');
     const body = await page.textContent('main');
     assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')));
     assert.equal(await page.locator('[data-package="architecture"]').count(), 0);
-    assert.ok(await page.locator('#send').isDisabled());
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('design-questionnaire.v2')); s.screen = 'contact'; localStorage.setItem('design-questionnaire.v2', JSON.stringify(s)); });
     await page.reload();
-    await H.expectScreen('result');
+    await H.expectScreen('spaceType');
+    assert.equal(MOCK.env.mails.length, 0);
   }],
   ['language switch keeps answers and the current screen', async (H, page) => {
     await start(H, page, 'type.house');

@@ -73,6 +73,10 @@ function render(opts = {}) {
   if ((state.screen === flow.RESULT || state.screen === 'contact') && !SERVICES_WITH_RESULT.includes(state.answers.service)) {
     // never show architecture prices, gift or sending to another service
     state.screen = content.screens[0].id; save(); return render();
+  } else if ((state.screen === flow.RESULT || state.screen === 'contact') && state.answers.service === 'interior'
+    && flow.firstIncomplete(content, state.answers)) {
+    // a question without an answer (e.g. progress saved before the questions changed): ask it first
+    state.screen = flow.firstIncomplete(content, state.answers); save(); return render();
   } else if (state.screen === flow.RESULT) {
     main = state.answers.service === 'interior' ? renderInteriorResult(makeCtx(null)) : renderResult(makeCtx(null));
   } else if (state.screen === 'contact' && state.answers.service === 'interior') {

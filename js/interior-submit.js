@@ -10,27 +10,39 @@ const text = (a, key) => {
   return v || null;
 };
 
-// The 14 answers other than the area, in the shape the server validates.
+// The answers other than the area, in the shape the server validates. Which questions are asked,
+// and with which options, depends on the type of space (questions.json, 'variants' and 'showIf');
+// a question that was not asked is sent as null.
 export function interiorAnswers(content, answers) {
   const a = flow.activeAnswers(content, answers);
-  const zonesKey = flow.answerKey(flow.findScreen(content, 'zones'), a);
-  const z = a[zonesKey] || {};
-  const counts = Object.fromEntries(Object.entries(z.counts || {}).filter(([, n]) => n > 0));
-  const custom = (z.custom || []).filter((c) => c.qty > 0).map((c) => ({ name: c.name, qty: c.qty }));
-  const occ = a.occupants || {};
+  const asked = (id) => flow.isVisible(content, id, a);
+  const keyOf = (id) => flow.answerKey(flow.findScreen(content, id), a);
+  const kindOf = (id) => flow.resolveScreen(content, flow.findScreen(content, id), a).kind;
+  const number = (v) => (!v ? null : v.flag ? { value: null, flag: v.flag } : { value: v.value, flag: null });
+  // a choice with "Այլ" text, or a text answer (a shop's kind on 02): [value, text]
+  const choice = (id) => {
+    if (!asked(id)) return [null, null];
+    const k = keyOf(id);
+    return kindOf(id) === 'text' ? [null, text(a, k)] : [a[k], text(a, k + ':text')];
+  };
+  const multi = (id) => (asked(id) ? [a[keyOf(id)], text(a, keyOf(id) + ':text')] : [null, null]);
+  const [purpose, purposeText] = choice('purpose');
+  const [functions, functionsText] = multi('functions');
+  const [systems, systemsText] = multi('systems');
+  const occKey = keyOf('occupants');
   const budget = a.fitoutBudget || {};
   return {
     spaceType: a.spaceType, spaceTypeText: text(a, 'spaceType:text'),
-    purpose: a.purpose, purposeText: text(a, 'purpose:text'),
+    purpose, purposeText,
     condition: a.condition, conditionText: text(a, 'condition:text'),
-    occupants: occ.flag ? { value: null, flag: occ.flag } : { value: occ.value, flag: null },
-    children: text(a, 'occupants:extra'),
-    zones: { variant: zonesKey.split('@')[1], counts, custom },
+    occupants: number(a[occKey]),
+    children: text(a, occKey + ':extra'),
+    visitors: asked('visitors') ? number(a.visitors) : null,
     layout: a.layout,
     constraints: a.constraints, constraintsText: text(a, 'constraints:text'),
     retained: a.retained, retainedNotes: text(a, 'retained:extra'),
-    functions: a.functions, functionsText: text(a, 'functions:text'),
-    systems: a.systems, systemsText: text(a, 'systems:text'),
+    functions, functionsText,
+    systems, systemsText,
     style: a.style, styleText: text(a, 'style:text'),
     priorities: a.interiorPriorities,
     fitoutBudget: budget.flag ? { value: null, currency: budget.currency || 'AMD', flag: budget.flag }
