@@ -255,13 +255,6 @@ and are not listed here.
 | `gift.item.lighting` | լուսատուների տեղադրման գծագիր | чертёж расстановки светильников | lighting layout drawing |
 | `result.designIncluded` | Ի՞նչ է ներառված նախագծման մեջ | Что входит в проектирование? | What does the design include? |
 | `result.tariffIncluded` | Ի՞նչ է ներառում սակագինը | Что входит в тариф | What the rate includes |
-| `design.item.fullDrawings` | Ամբողջական ճարտարապետական գծագրերի տրամադրում | Полный комплект архитектурных чертежей | Complete architectural drawings |
-| `design.item.constructionDrawings` | Շինարարական գծագրերի տրամադրում | Строительные чертежи | Construction drawings |
-| `design.item.survey` | Տարածքի ուսումնասիրություն | Изучение участка | Site survey |
-| `design.item.apz` | ՃՀԱ (АПЗ) Տրամադրում | Получение АПЗ (архитектурно-планировочного задания) | Obtaining the architectural planning assignment (APZ) |
-| `design.item.permit` | Շին Թույլտվության փաստաթղթերի կազմում | Подготовка документов для разрешения на строительство | Preparing the building-permit documents |
-| `design.item.eGov` | urban.e-gov.am հարթակով նախագծի ներմուծում | Загрузка проекта на платформу urban.e-gov.am | Uploading the project to the urban.e-gov.am platform |
-| `design.item.submission` | Փաստաթղթերի ներկայացման աջակցություն | Помощь в подаче документов | Help with submitting the documents |
 | `_TODO_design.item` | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. |
 | `result.send` | Ուղարկել հայտը մասնագետին | Отправить заявку специалисту | Send the request to a specialist |
 | `result.restart` | Սկսել նորից | Начать заново | Start over |
@@ -304,7 +297,7 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `q.priorities.title` | Ի՞նչն է ամենակարևորը ՁԵԶ համար։ (առավելագույնը 2) | Что для вас важнее всего? (не более 2) | What matters most to you? (up to 2) |
+| `q.priorities.title` | Ի՞նչն է ամենակարևորը ՁԵԶ համար։ | Что для вас важнее всего? | What matters most to you? |
 | `q.priorities.light` | Լույս և տեսարաններ | Свет и виды | Light and views |
 | `q.priorities.warmth` | Ջերմություն և բնական նյութեր | Тепло и натуральные материалы | Warmth and natural materials |
 | `q.priorities.layout` | Հարմար ֆունկցիոնալ պլանավորում | Удобная функциональная планировка | A convenient, functional layout |
@@ -319,3 +312,20 @@ and are not listed here.
 | `package.architecture` | Ճարտարապետական նախագիծ | Архитектурный проект | Architectural design |
 | `package.full` | Ամբողջական փաթեթ՝ ճարտարապետություն, կոնստրուկցիա, ինժեներական ցանցեր | Полный пакет: архитектура, конструкции, инженерные сети | Full package: architecture, structure, engineering networks |
 | `package.supervision` | Ամբողջական փաթեթ և հսկողություն շինարարության ընթացքում | Полный пакет и надзор во время строительства | Full package and supervision during construction |
+| `incl.study` | Տարածքի և պահանջների ուսումնասիրություն | Изучение участка и требований | Study of the site and requirements |
+| `incl.conceptDev` | Ճարտարապետական կոնցեպտի մշակում | Разработка архитектурной концепции | Developing the architectural concept |
+| `incl.plans` | Հատակագծային լուծումների տրամադրում | Планировочные решения | Floor-plan solutions |
+| `incl.exterior` | Արտաքին տեսքի, գունային և նյութական լուծումների մշակում | Разработка внешнего вида, цветовых и материальных решений | Exterior, colour and material design |
+| `incl.viz3d` | Արտաքին ֆոտոռեալիստիկ 3D վիզուալիզացիա | Фотореалистичная наружная 3D-визуализация | Photorealistic exterior 3D visualization |
+| `incl.conceptViz` | Ճարտարապետական կոնցեպտ և 3D վիզուալիզացիա | Архитектурная концепция и 3D-визуализация | Architectural concept and 3D visualization |
+| `incl.drawings` | Ամբողջական ճարտարապետական և շինարարական գծագրեր | Полный комплект архитектурных и строительных чертежей | Complete architectural and construction drawings |
+| `incl.structural` | Կոնստրուկտորական նախագիծ | Конструктивный проект | Structural design |
+| `incl.engineering` | Ինժեներական ցանցերի նախագծեր | Проекты инженерных сетей | Engineering network designs |
+| `incl.materials` | Շինարարական նյութերի ընտրություն | Подбор строительных материалов | Choice of building materials |
+| `incl.apz` | ՃՀԱ (АПЗ) տրամադրում | Получение АПЗ (архитектурно-планировочного задания) | Obtaining the architectural planning assignment (APZ) |
+| `incl.permit` | Շինթույլտվության փաստաթղթերի կազմում | Подготовка документов для разрешения на строительство | Preparing the building-permit documents |
+| `incl.eGov` | Նախագծի ներմուծում urban.e-gov.am հարթակ | Загрузка проекта на платформу urban.e-gov.am | Uploading the project to the urban.e-gov.am platform |
+| `incl.submission` | Փաստաթղթերի ներկայացման և համաձայնեցման աջակցություն | Помощь в подаче и согласовании документов | Help with submitting and approving the documents |
+| `incl.authorSupervision` | Հեղինակային հսկողություն՝ ըստ շինարարական փուլերի | Авторский надзор по этапам строительства | Architect’s supervision at each construction stage |
+| `incl.complianceCheck` | Շինարարության համապատասխանության ստուգում նախագծին | Проверка соответствия строительства проекту | Checking that construction follows the design |
+| `incl.teamConsulting` | Շինարարական թիմի տեխնիկական խորհրդատվություն | Технические консультации строительной команды | Technical advice for the construction team |

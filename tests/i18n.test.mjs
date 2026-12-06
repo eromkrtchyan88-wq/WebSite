@@ -38,7 +38,7 @@ test('every text key used in questions.json exists in hy', () => {
   for (const g of Object.values(content.types)) for (const gr of (g.rooms ? g.rooms.groups : [])) gr.items.forEach((i) => keys.add('room.' + i));
   content.regions.forEach((r) => keys.add('region.' + r));
   content.result.giftIncluded.items.forEach((k) => keys.add(k));
-  content.result.designIncluded.items.forEach((k) => keys.add(k));
+  content.result.packages.options.forEach((o) => (o.includes || []).forEach((i) => keys.add(i.label)));
   const missing = [...keys].filter((k) => !(k in dicts.hy));
   assert.deepEqual(missing, []);
 });

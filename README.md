@@ -71,9 +71,11 @@ npm run translations
 The email you receive is always in Armenian. Its labels are the `mail.*` and `type.short.*` texts in
 `hy.json` (they exist only in Armenian).
 
-The list under "Ի՞նչ է ներառված նախագծման մեջ" (every type except Առանձնատուն) is the texts
-`design.item.*`. To add or remove lines, edit `result.designIncluded.items` in `content/questions.json`,
-and add the new keys to all three files.
+What each package includes ("Ի՞նչ է ներառում սակագինը" for Առանձնատուն, "Ի՞նչ է ներառված նախագծման
+մեջ" for the other types) is the `includes` list of each package in `content/questions.json` →
+`result.packages.options`. Each line is `{ "label": "incl.…", "bold": true }` (leave out `bold` for
+normal text); the texts are the `incl.*` keys in the three language files. A package without
+`includes` ("Դեռ չգիտեմ") shows no list.
 
 ## 3. Edit questions and options
 
@@ -82,7 +84,7 @@ Everything is in `content/questions.json`:
 - **`screens`**: the screens in order. Each has an `id`, a `kind` and text keys:
   - `choice`: one answer. With `"auto": true` it moves on as soon as an option is tapped.
   - `multi`: several answers. An option with `"exclusive": true` (e.g. "Դեռ չգիտեմ") clears the others.
-    `"max": 2` allows at most two (the others are disabled once two are chosen).
+    `"max": 2` would allow at most two (the others are disabled once two are chosen).
   - `numberFlags`: number + buttons such as "Դեռ չգիտեմ" (screens 2 and 7).
   - `budget`, `location`, `counter` (− / +), `number`, `text`, `rooms`, `gate` (two big buttons).
   - `"optional": true` adds the "Բաց թողնել" button.

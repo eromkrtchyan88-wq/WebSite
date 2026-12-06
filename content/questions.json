@@ -153,7 +153,6 @@
     {
       "id": "priorities",
       "kind": "multi",
-      "max": 2,
       "title": "q.priorities.title",
       "showIf": {
         "path": "type",
@@ -474,21 +473,155 @@
       "options": [
         {
           "value": "concept",
-          "label": "package.concept"
+          "label": "package.concept",
+          "includes": [
+            {
+              "label": "incl.study"
+            },
+            {
+              "label": "incl.conceptDev"
+            },
+            {
+              "label": "incl.plans"
+            },
+            {
+              "label": "incl.exterior"
+            },
+            {
+              "label": "incl.viz3d"
+            }
+          ]
         },
         {
           "value": "architecture",
-          "label": "package.architecture"
+          "label": "package.architecture",
+          "includes": [
+            {
+              "label": "incl.study"
+            },
+            {
+              "label": "incl.conceptViz"
+            },
+            {
+              "label": "incl.drawings",
+              "bold": true
+            },
+            {
+              "label": "incl.apz",
+              "bold": true
+            },
+            {
+              "label": "incl.permit",
+              "bold": true
+            },
+            {
+              "label": "incl.eGov",
+              "bold": true
+            },
+            {
+              "label": "incl.submission",
+              "bold": true
+            }
+          ]
         },
         {
           "value": "full",
           "label": "package.full",
-          "note": "result.extraSpecialists"
+          "note": "result.extraSpecialists",
+          "includes": [
+            {
+              "label": "incl.study"
+            },
+            {
+              "label": "incl.conceptViz"
+            },
+            {
+              "label": "incl.drawings",
+              "bold": true
+            },
+            {
+              "label": "incl.structural",
+              "bold": true
+            },
+            {
+              "label": "incl.engineering",
+              "bold": true
+            },
+            {
+              "label": "incl.materials",
+              "bold": true
+            },
+            {
+              "label": "incl.apz",
+              "bold": true
+            },
+            {
+              "label": "incl.permit",
+              "bold": true
+            },
+            {
+              "label": "incl.eGov",
+              "bold": true
+            },
+            {
+              "label": "incl.submission"
+            }
+          ]
         },
         {
           "value": "supervision",
           "label": "package.supervision",
-          "note": "result.extraSpecialists"
+          "note": "result.extraSpecialists",
+          "includes": [
+            {
+              "label": "incl.study"
+            },
+            {
+              "label": "incl.conceptViz"
+            },
+            {
+              "label": "incl.drawings",
+              "bold": true
+            },
+            {
+              "label": "incl.structural",
+              "bold": true
+            },
+            {
+              "label": "incl.engineering",
+              "bold": true
+            },
+            {
+              "label": "incl.materials"
+            },
+            {
+              "label": "incl.apz",
+              "bold": true
+            },
+            {
+              "label": "incl.permit",
+              "bold": true
+            },
+            {
+              "label": "incl.eGov",
+              "bold": true
+            },
+            {
+              "label": "incl.submission",
+              "bold": true
+            },
+            {
+              "label": "incl.authorSupervision",
+              "bold": true
+            },
+            {
+              "label": "incl.complianceCheck",
+              "bold": true
+            },
+            {
+              "label": "incl.teamConsulting"
+            }
+          ]
         },
         {
           "value": "unknown",
@@ -510,17 +643,6 @@
         "gift.item.appliances",
         "gift.item.furnitureList",
         "gift.item.lighting"
-      ]
-    },
-    "designIncluded": {
-      "items": [
-        "design.item.fullDrawings",
-        "design.item.constructionDrawings",
-        "design.item.survey",
-        "design.item.apz",
-        "design.item.permit",
-        "design.item.eGov",
-        "design.item.submission"
       ]
     }
   },

@@ -28,8 +28,8 @@ export function feeTitle(t, price) {
   return t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee });
 }
 
-function disclosure(summary, body, id, cls = '') {
-  return h('details', { class: 'disclosure' + cls, id },
+function disclosure(summary, body, id, cls = '', open = false) {
+  return h('details', { class: 'disclosure' + cls, id, open },
     h('summary', null, summary),
     h('div', { class: 'disclosure-body' }, body));
 }
@@ -48,6 +48,8 @@ export function renderResult(ctx) {
         type: 'button', class: 'option' + (on ? ' is-selected' : ''), 'aria-pressed': String(on), 'data-package': o.value,
         onclick: () => {
           ctx.set('package', o.value);
+          // keep the "what is included" list open if it was open
+          ctx.view.includedOpen = !!document.querySelector('#tariff-included[open], #design-included[open]');
           ctx.rerender({ keepScroll: true, focus: `[data-package="${o.value}"]` });
         }
       }, h('span', { class: 'option-label' }, t(o.label)));
@@ -65,17 +67,21 @@ export function renderResult(ctx) {
 
   const gift = hasGift(content, answers);
   const giftCfg = content.result.giftIncluded;
-  const designCfg = content.result.designIncluded;
   const list = (items) => h('ul', null, items.map((k) => h('li', null, t(k))));
+  // what the chosen package includes; hidden until a package is chosen and for "Դեռ չգիտեմ"
+  const includes = chosen && chosen.includes;
+  const includedList = includes
+    ? h('ul', null, includes.map((i) => h('li', { class: i.bold ? 'is-bold' : null }, t(i.label))))
+    : null;
 
   const included = gift
     ? [
         h('div', { class: 'gift accent-card' },
           h('p', { class: 'gift-title' }, t('result.giftTitle')),
           disclosure(t('result.giftIncluded'), [h('p', null, t(giftCfg.intro)), list(giftCfg.items)], 'gift-included')),
-        disclosure(t('result.tariffIncluded'), list(designCfg.items), 'tariff-included')
+        includes ? disclosure(t('result.tariffIncluded'), includedList, 'tariff-included', '', !!ctx.view.includedOpen) : null
       ]
-    : disclosure(t('result.designIncluded'), list(designCfg.items), 'design-included', ' accent-card');
+    : includes ? disclosure(t('result.designIncluded'), includedList, 'design-included', ' accent-card', !!ctx.view.includedOpen) : null;
 
   const restartArea = ctx.view.confirmRestart
     ? h('div', { class: 'confirm-box', role: 'group', 'aria-labelledby': 'restart-q' },

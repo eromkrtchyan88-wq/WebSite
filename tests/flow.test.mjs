@@ -69,15 +69,26 @@ test('priorities come right after 6, or after 4 when there is no land; not for �
   assert.equal(flow.nextScreenId(content, 'location', { type: 'other' }), 'area');
 });
 
-test('priorities: 1 or 2 answers', () => {
+test('priorities: one or more answers, no upper limit', () => {
   const s = flow.findScreen(content, 'priorities');
-  assert.equal(s.max, 2);
-  assert.deepEqual(s.options.map((o) => o.value), ['light', 'warmth', 'layout', 'modern', 'garden', 'budget']);
+  assert.equal(s.max, undefined);
+  const all = ['light', 'warmth', 'layout', 'modern', 'garden', 'budget'];
+  assert.deepEqual(s.options.map((o) => o.value), all);
   assert.ok(!flow.isComplete(content, s, {}));
   assert.ok(!flow.isComplete(content, s, { priorities: [] }));
   assert.ok(flow.isComplete(content, s, { priorities: ['light'] }));
-  assert.ok(flow.isComplete(content, s, { priorities: ['light', 'budget'] }));
-  assert.ok(!flow.isComplete(content, s, { priorities: ['light', 'budget', 'garden'] }));
+  assert.ok(flow.isComplete(content, s, { priorities: all }));
+});
+
+test('every package except "Դեռ չգիտեմ" lists what it includes', () => {
+  const opts = content.result.packages.options;
+  const count = Object.fromEntries(opts.map((o) => [o.value, (o.includes || []).length]));
+  assert.deepEqual(count, { concept: 5, architecture: 7, full: 10, supervision: 13, unknown: 0 });
+  const bold = (v) => opts.find((o) => o.value === v).includes.map((i) => (i.bold ? 1 : 0)).join('');
+  assert.equal(bold('concept'), '00000');
+  assert.equal(bold('architecture'), '0011111');
+  assert.equal(bold('full'), '0011111110');
+  assert.equal(bold('supervision'), '0011101111110');
 });
 
 test('summer house is no longer offered', () => {

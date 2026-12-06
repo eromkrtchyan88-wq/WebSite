@@ -215,6 +215,7 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
 .disclosure-body p { margin: 0 0 6px; }
 .disclosure-body ul { margin: 0; padding-left: 20px; }
 .disclosure-body li { margin: 4px 0; }
+.disclosure-body li.is-bold { font-weight: 600; }
 /* result: price for the chosen package */
 .fee-box { margin-top: 20px; padding: 16px; border-radius: var(--radius); background: var(--accent-soft); }
 .result .fee-box .fee { margin: 0; }

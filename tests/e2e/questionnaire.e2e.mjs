@@ -72,13 +72,14 @@ async function payment(H) {
 
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 
-// "Ի՞նչն է ամենակարևորը ՁԵԶ համար։": 1 or 2 answers, the rest disabled once 2 are chosen
+// "Ի՞նչն է ամենակարևորը ՁԵԶ համար։": one or more answers, no upper limit
 async function priorities(H, page) {
   await H.expectScreen('priorities');
   assert.ok(await H.btn(t('nav.next')).isDisabled());
-  await H.tap('q.priorities.light'); await H.tap('q.priorities.budget');
-  assert.ok(await page.locator('[data-opt="garden"]').isDisabled(), 'third choice disabled');
-  assert.ok(!(await page.locator('[data-opt="light"]').isDisabled()), 'a chosen one can be removed');
+  await H.tap('q.priorities.light'); await H.tap('q.priorities.budget'); await H.tap('q.priorities.garden');
+  assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 3, 'more than two allowed');
+  assert.equal(await page.locator('.option:disabled').count(), 0);
+  await H.tap('q.priorities.garden');
   await H.next();
 }
 
@@ -105,6 +106,7 @@ async function checkResult(page, { fee, max, from = false, gift, pkg = 'architec
   assert.equal(await page.locator('#tariff-included').count(), gift ? 1 : 0);
   assert.equal(await page.locator('#design-included').count(), gift ? 0 : 1);
   assert.equal(await page.locator('.accent-card').count(), 1);
+  assert.equal(await page.locator(gift ? '#tariff-included li' : '#design-included li').count(), 7, 'architectural design: 7 items');
   assert.ok(body.includes(t('q.payment.half.short')));
   // only one AMD/m² number on the page
   assert.equal((body.match(/դրամ\/մ²/g) || []).length, 1);
@@ -485,6 +487,13 @@ const scenarios = [
     // gift "what's included" opens in place
     await page.click('#gift-included summary');
     assert.ok(await page.getByText(t('gift.item.lighting')).isVisible());
+    // "Դեռ չգիտեմ" hides only "Ի՞նչ է ներառում սակագինը"; the gift block stays
+    await pickPackage(page, 'unknown');
+    assert.equal(await page.locator('#tariff-included').count(), 0);
+    assert.ok(await page.getByText(t('result.giftTitle')).isVisible());
+    await page.reload(); await H.expectScreen('result');
+    assert.equal(await page.locator('#tariff-included').count(), 0, 'also hidden when the page opens with it chosen');
+    await pickPackage(page, 'architecture');
     // "Փոխել" returns to payment with the choice kept
     await page.getByRole('button', { name: t('result.changePayment') }).click();
     await H.expectScreen('payment');
@@ -512,25 +521,32 @@ const scenarios = [
     await H.expectScreen('result');
     assert.ok(await page.locator('#send').isDisabled(), 'no package yet');
     assert.equal(await page.locator('#fee').count(), 0, 'no price before a package is chosen');
+    assert.equal(await page.locator('#design-included').count(), 0, 'no "included" list before a package is chosen');
     // windows +1, terrace +1; garage and pool are not asked for an office, so they do not count
     await pickPackage(page, 'architecture');
     await checkResultSimple(page, 7000);
+    await page.click('#design-included summary');
     await pickPackage(page, 'concept');
     await checkResultSimple(page, 3800);
+    assert.equal(await page.locator('#design-included li').count(), 5);
+    assert.equal(await page.locator('#design-included li.is-bold').count(), 0);
+    assert.ok(await page.getByText(t('incl.viz3d')).isVisible(), 'list stays open when the package changes');
     await pickPackage(page, 'full');
     await checkResultSimple(page, 7000);
     assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
+    assert.equal(await page.locator('#design-included li').count(), 10);
     await pickPackage(page, 'supervision');
     await checkResultSimple(page, 12000);
+    assert.equal(await page.locator('#design-included li').count(), 13);
+    assert.equal(await page.locator('#design-included li.is-bold').count(), 9);
     assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
     await pickPackage(page, 'unknown');
     assert.equal(await page.textContent('#fee'), t('result.feeBetween').replace('{fee}', fmt(3000)).replace('{max}', fmt(15000)));
     assert.equal(await page.textContent('.fee-extra'), t('result.unknownNote'));
+    assert.equal(await page.locator('#design-included').count(), 0, '"Դեռ չգիտեմ" hides the list');
     assert.equal(await page.locator('[data-package][aria-pressed="true"]').count(), 1);
     assert.equal(await page.locator('input').count(), 0, 'no input fields on the result screen');
     assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')), 'office gets no gift');
-    await page.click('#design-included summary');
-    assert.ok(await page.getByText(t('design.item.eGov')).isVisible());
     await page.click('#send');
     await H.expectScreen('contact');
   }],
