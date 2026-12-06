@@ -206,11 +206,12 @@ test('payment (22) is required before the result', () => {
 
 // ---------- service choice (screen 0) and isolation of the two services ----------
 
-test('screen 0: the service question with exactly two equal options', () => {
+test('screen 0: the service question with exactly two options, architecture in the brand colour, interior black', () => {
   const s = content.screens[0];
   assert.equal(s.id, 'service');
   assert.deepEqual(s.options.map((o) => o.value), ['architecture', 'interior']);
-  assert.ok(s.options.every((o) => !o.accent && !o.note), 'no highlighted option, no extra text');
+  assert.deepEqual(s.options.map((o) => [!!o.accent, !!o.dark]), [[true, false], [false, true]]);
+  assert.ok(s.options.every((o) => !o.note), 'no extra text');
   assert.equal(s.branch, undefined);
 });
 

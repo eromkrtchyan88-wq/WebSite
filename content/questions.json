@@ -9,11 +9,13 @@
       "options": [
         {
           "value": "architecture",
-          "label": "service.architecture"
+          "label": "service.architecture",
+          "accent": true
         },
         {
           "value": "interior",
-          "label": "service.interior"
+          "label": "service.interior",
+          "dark": true
         }
       ]
     },

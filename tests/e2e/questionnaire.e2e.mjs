@@ -295,9 +295,11 @@ const scenarios = [
       assert.equal(await page.textContent('h1'), d['q.service.title']);
       assert.deepEqual(await page.$$eval('.option .option-label', (els) => els.map((e) => e.textContent)),
         [d['service.architecture'], d['service.interior']]);
-      assert.equal(await page.locator('.option-accent').count(), 0, 'no option is highlighted');
+      // architecture in the brand colour, interior black, both with white text
+      const looks = await page.$$eval('.option', (els) => els.map((e) => [e.className, getComputedStyle(e).backgroundColor, getComputedStyle(e).color]));
+      assert.deepEqual(looks, [['option option-accent', 'rgb(47, 83, 97)', 'rgb(255, 255, 255)'], ['option option-dark', 'rgb(17, 18, 20)', 'rgb(255, 255, 255)']]);
       assert.equal(await page.locator('.option-note').count(), 0, 'no notes');
-      const sizes = await page.$$eval('.option', (els) => els.map((e) => [e.className, getComputedStyle(e).fontSize, e.offsetWidth]));
+      const sizes = await page.$$eval('.option', (els) => els.map((e) => [getComputedStyle(e).fontSize, e.offsetWidth, getComputedStyle(e).borderRadius]));
       assert.deepEqual(sizes[0], sizes[1], 'same look and size');
       assert.ok(!/դրամ|руб|AMD|драм|\d{3}/.test(await page.textContent('main')), 'no prices');
       assert.equal(await H.btn(d['nav.back']).count(), 0, 'no Back on the first screen');

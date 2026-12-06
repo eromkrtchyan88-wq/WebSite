@@ -88,7 +88,7 @@ const bodies = {
     for (const opt of spec.options) {
       const selected = value === opt.value;
       const btn = h('button', {
-        type: 'button', class: 'option' + (opt.accent ? ' option-accent' : '') + (selected ? ' is-selected' : ''), 'aria-pressed': String(selected),
+        type: 'button', class: 'option' + (opt.accent ? ' option-accent' : '') + (opt.dark ? ' option-dark' : '') + (selected ? ' is-selected' : ''), 'aria-pressed': String(selected),
         onclick: () => {
           ctx.set(key, opt.value);
           if (opt.text) { ctx.rerender({ focus: '#opt-text' }); return; }

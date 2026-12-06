@@ -118,7 +118,9 @@ Everything is in `content/questions.json`:
   questions for screen 10 (`typeA`) and 11 (`typeB`). Every room id needs a `room.<id>` text in the
   three language files. Leave `rooms`, `typeA` or `typeB` out of a type to drop that question for it
   (Առանձնատուն has no `typeB`; Այլ has only `typeB`).
-- An option with `"accent": true` is drawn as a filled, highlighted button (Առանձնատուն on screen 1).
+- An option with `"accent": true` is drawn as a filled button in the accent colour (Առանձնատուն on the
+  building-type screen, Ճարտարապետական նախագծում on the service screen); `"dark": true` draws it black
+  with white text (Ինտերիերի դիզայն).
 - **`result.giftTypes`**: building types that get the gift block (only `house`).
 - **`regions`**: the province list (texts `region.<id>`).
 
