@@ -19,6 +19,27 @@ const SHOTS = shotsIdx > -1 ? process.argv[shotsIdx + 1] : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const PORT = 8765;
+// Made-up interior estimates for these tests only (area × 1000 / 2000 / 3000–4000 / 5000–6000).
+// The real rates are private and never in this repository.
+const FAKE_INTERIOR_GS = `function quoteInterior_(d) {
+  var a = Number(String(d.areaM2).replace(',', '.'));
+  if (!(a > 0)) return { ok: false, error: 'areaM2' };
+  var r = { i1: [1000], i2: [2000], i3: [3000, 4000], i4: [5000, 6000] }[d.package];
+  if (!r) return { ok: false, error: 'package' };
+  return { ok: true, total: Math.round(a * r[0]) + FAKE_BUMP, totalMax: r[1] ? Math.round(a * r[1]) + FAKE_BUMP : null, currency: 'AMD', pricingVersion: 'fake' };
+}
+var FAKE_BUMP = 0;
+// checks the price like the real file, then "emails" the request as JSON
+function submitInterior_(d) {
+  if (d.website) return { ok: false, error: 'invalid' };
+  var q = quoteInterior_(d);
+  if (!q.ok || contactProblem_(d)) return { ok: false, error: 'invalid' };
+  if (q.total !== d.total || q.totalMax !== d.totalMax || q.pricingVersion !== d.pricingVersion) {
+    return { ok: false, error: 'priceChanged', total: q.total, totalMax: q.totalMax, currency: 'AMD', pricingVersion: q.pricingVersion };
+  }
+  MailApp.sendEmail({ to: 'test', subject: 'TEST interior', body: JSON.stringify(d) });
+  return { ok: true, id: makeId_(new Date()) };
+}`;
 const BASE = `http://localhost:${PORT}/`;
 
 function helpers(page, log) {
@@ -195,6 +216,7 @@ async function run(browser, name, fn) {
       await route.fulfill({ response: res, body });
     });
     MOCK.env.mailFails = false; MOCK.env.networkDown = false; MOCK.env.delayMs = 0; MOCK.env.mails.length = 0;
+    MOCK.env.quoteFails = false; MOCK.env.delayFor = null; MOCK.env.quotes = 0; MOCK.gs.FAKE_BUMP = 0;
     await page.goto(BASE + '?utm_source=instagram&utm_campaign=test&utm_content=post1');
     await fn(H, page, log);
     assert.deepEqual(errors, []);
@@ -212,6 +234,8 @@ async function run(browser, name, fn) {
 }
 
 async function start(H, page, typeKey) {
+  await H.expectScreen('service');
+  await H.tap('service.architecture');
   await H.expectScreen('type');
   await H.tap(typeKey);
 }
@@ -221,7 +245,7 @@ async function checkResultSimple(page, fee) {
 }
 
 const READY = {
-  type: 'house', land: { value: 600, flag: null }, start: '6m', budget: { value: 60000000, currency: 'AMD', flag: null },
+  service: 'architecture', type: 'house', land: { value: 600, flag: null }, start: '6m', budget: { value: 60000000, currency: 'AMD', flag: null },
   landStage: 'own', location: { region: 'kotayk', community: 'Ծաղկաձոր' }, area: { value: 220, flag: null }, floors: 2,
   'rooms@house': { counts: { bedroom: 3 } }, 'typeA@house': 4, bathrooms: 2,
   roof: 'flat', windows: 'yes', garage: 'one', pool: 'no', terrace: 'no', priorities: ['light'], payment: 'half',
@@ -238,6 +262,21 @@ async function openResult(page, H, answers) {
   await H.expectScreen('contact');
 }
 
+const INTERIOR = {
+  service: 'interior', spaceType: 'apartment', purpose: 'residence', areaM2: 70.5, condition: 'partial', occupants: { value: 3, flag: null },
+  'zones@residential': { counts: { kitchen: 1 } }, layout: 'keep', constraints: ['none'], retained: 'nothing', functions: ['none'],
+  systems: ['unknown'], style: ['loft'], interiorPriorities: ['comfort'], fitoutBudget: { value: null, currency: 'AMD', flag: 'undecided' },
+  deadline: 'none', interiorPayment: 'half'
+};
+
+async function openInterior(page, H, extra = {}) {
+  await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+    v: 1, lang: 'hy', screen: 'result', answers: a, utm: {}
+  })), { ...INTERIOR, ...extra });
+  await page.reload();
+  await H.expectScreen('result');
+}
+
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
 
 const ru = JSON.parse(readFileSync(new URL('../../content/i18n/ru.json', import.meta.url), 'utf8'));
@@ -249,6 +288,364 @@ const switchLang = async (page, label) => {
 };
 
 const scenarios = [
+  ['service screen: two equal options in hy, ru and en, no prices', async (H, page) => {
+    await H.expectScreen('service');
+    for (const [label, d] of [['ՀՅ', hy], ['РУ', ru], ['EN', en]]) {
+      await switchLang(page, label);
+      assert.equal(await page.textContent('h1'), d['q.service.title']);
+      assert.deepEqual(await page.$$eval('.option .option-label', (els) => els.map((e) => e.textContent)),
+        [d['service.architecture'], d['service.interior']]);
+      assert.equal(await page.locator('.option-accent').count(), 0, 'no option is highlighted');
+      assert.equal(await page.locator('.option-note').count(), 0, 'no notes');
+      const sizes = await page.$$eval('.option', (els) => els.map((e) => [e.className, getComputedStyle(e).fontSize, e.offsetWidth]));
+      assert.deepEqual(sizes[0], sizes[1], 'same look and size');
+      assert.ok(!/դրամ|руб|AMD|драм|\d{3}/.test(await page.textContent('main')), 'no prices');
+      assert.equal(await H.btn(d['nav.back']).count(), 0, 'no Back on the first screen');
+    }
+  }],
+  ['interior: all 15 questions, validation, payment, temporary page; no prices', async (H, page) => {
+    await H.expectScreen('service'); await H.tap('service.interior');
+    // 01 "Այլ" needs the text
+    await H.expectScreen('spaceType');
+    assert.equal(await page.textContent('h1'), t('i.spaceType.title'));
+    await H.tap('common.other');
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await page.fill('#opt-text', 'Ստուդիա');
+    await H.back(); await H.expectScreen('service');
+    await H.tap('service.interior'); await H.expectScreen('spaceType');
+    await H.tap('i.spaceType.apartment');
+    await H.expectScreen('purpose'); await H.tap('i.purpose.residence');
+    // 03 decimal area
+    await H.expectScreen('areaM2');
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#num', '70,555');
+    assert.equal(await page.textContent('#area-error'), t('i.areaM2.error'));
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#num', 'abc'); assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#num', '0'); assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await H.type('#num', '70,5');
+    assert.ok(await page.locator('#area-error').isHidden());
+    await H.next();
+    await H.expectScreen('condition'); await H.tap('i.condition.renovating');
+    // 05 number or "don't know", children field for homes
+    await H.expectScreen('occupants');
+    assert.ok(await page.getByText(t('i.occupants.children')).isVisible());
+    await H.type('#num', '4'); await page.fill('#extra', '3 և 7 տարեկան'); await H.next();
+    // 06 residential list, at least one room
+    await H.expectScreen('zones');
+    assert.ok(await page.getByText(t('zone.children')).isVisible());
+    assert.equal(await page.getByText(t('zone.reception')).count(), 0);
+    assert.ok(await H.btn(t('nav.next')).isDisabled(), 'needs one room');
+    await page.getByRole('button', { name: hy['a11y.increase'].replace('{item}', t('zone.kitchen')) }).click();
+    assert.ok(!(await H.btn(t('nav.next')).isDisabled()));
+    await H.btn('+ ' + t('i.zones.add')).click();
+    await H.type('#custom-name', 'Լոջա'); await H.btn(t('rooms.addConfirm')).click();
+    await H.next();
+    await H.expectScreen('layout'); await H.tap('i.layout.combine');
+    // 08 exclusive answers
+    await H.expectScreen('constraints');
+    await H.tap('i.constraints.walls'); await H.tap('i.constraints.none');
+    assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1, '"Չկան" clears the others');
+    await H.tap('i.constraints.utilities');
+    assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1, 'a specific answer clears "Չկան"');
+    await H.tap('common.other');
+    assert.ok(await H.btn(t('nav.next')).isDisabled());
+    await page.fill('#opt-text', 'Սյուն'); await H.next();
+    // 09 notes only when something is kept
+    await H.expectScreen('retained');
+    await H.tap('i.retained.nothing'); assert.equal(await page.locator('#extra').count(), 0);
+    await H.tap('i.retained.both'); assert.ok(await page.locator('#extra').isVisible());
+    await page.fill('#extra', 'բազմոց'); await H.next();
+    await H.expectScreen('functions'); await H.tap('i.functions.work'); await H.next();
+    await H.expectScreen('systems'); await H.tap('common.dontKnow'); await H.next();
+    // 12 at most two; the exclusive answer stays available
+    await H.expectScreen('style');
+    assert.equal(await page.textContent('.hint'), t('i.maxTwo'));
+    await H.tap('i.style.loft'); await H.tap('i.style.minimalist');
+    assert.ok(await page.locator('[data-opt="classical"]').isDisabled(), 'third style disabled');
+    assert.ok(!(await page.locator('[data-opt="designer"]').isDisabled()));
+    await H.tap('i.style.designer');
+    assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 1);
+    await H.tap('i.style.loft'); await H.next();
+    await H.expectScreen('interiorPriorities');
+    await H.tap('i.interiorPriorities.comfort'); await H.tap('i.interiorPriorities.tech');
+    assert.ok(await page.locator('[data-opt="looks"]').isDisabled());
+    await H.next();
+    await H.expectScreen('fitoutBudget');
+    assert.ok(await page.getByText(t('i.fitoutBudget.hint')).isVisible());
+    await H.type('#num', '8000000'); await H.next();
+    await H.expectScreen('deadline'); await H.tap('i.deadline.to3');
+    // the existing payment screen, then the temporary page
+    await H.expectScreen('interiorPayment');
+    assert.equal(await page.textContent('h1'), t('q.payment.title'));
+    assert.ok(await H.btn(t('q.payment.see')).isDisabled());
+    await H.tap('q.payment.three'); await H.btn(t('q.payment.see')).click();
+    await H.expectScreen('result');
+    assert.equal(await page.textContent('h1'), t('i.result.title'));
+    const body = await page.textContent('main');
+    assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')), 'no architecture price, no gift');
+    assert.equal(MOCK.env.mails.length, 0, 'nothing sent');
+    const s = await stored(page);
+    assert.equal(s.answers.areaM2, 70.5);
+    assert.deepEqual(s.answers['zones@residential'], { counts: { kitchen: 1 }, custom: [{ name: 'Լոջա', qty: 1 }] });
+    assert.equal(s.answers.payment, undefined, 'architecture payment untouched');
+    await page.getByRole('button', { name: t('nav.back'), exact: true }).click(); await H.expectScreen('interiorPayment');
+    assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), t('q.payment.three'));
+  }],
+  ['interior: resume after reload, language switch, commercial rooms', async (H, page) => {
+    await H.expectScreen('service'); await H.tap('service.interior');
+    await H.expectScreen('spaceType'); await H.tap('i.spaceType.office');
+    await H.expectScreen('purpose'); await H.tap('i.purpose.business');
+    await H.expectScreen('areaM2'); await H.type('#num', '120.25'); await H.next();
+    await H.expectScreen('condition');
+    await page.reload(); await H.expectScreen('condition');
+    await H.back(); await H.expectScreen('areaM2');
+    assert.equal(await page.inputValue('#num'), '120,25');
+    await switchLang(page, 'EN');
+    assert.equal(await page.textContent('h1'), en['i.areaM2.title']);
+    assert.equal(await page.inputValue('#num'), '120.25');
+    await switchLang(page, 'РУ');
+    assert.equal(await page.textContent('h1'), ru['i.areaM2.title']);
+    await switchLang(page, 'ՀՅ');
+    await H.next(); await H.expectScreen('condition'); await H.tap('i.condition.unfinished');
+    await H.expectScreen('occupants');
+    assert.equal(await page.locator('#extra').count(), 0, 'no children field for an office');
+    await H.tap('common.dontKnow'); await H.next();
+    await H.expectScreen('zones');
+    assert.ok(await page.getByText(t('zone.reception')).isVisible());
+    assert.equal(await page.getByText(t('zone.children')).count(), 0);
+    // back to 01 → apartment: the residential list starts empty, the office list is kept
+    await page.getByRole('button', { name: hy['a11y.increase'].replace('{item}', t('zone.hall')) }).click();
+    for (const id of ['occupants', 'condition', 'areaM2', 'purpose', 'spaceType']) { await H.back(); await H.expectScreen(id); }
+    await H.tap('i.spaceType.apartment');
+    for (const id of ['purpose', 'areaM2', 'condition', 'occupants']) {
+      await H.expectScreen(id);
+      if (id === 'purpose') await H.tap('i.purpose.residence'); else if (id === 'condition') await H.tap('i.condition.unfinished'); else await H.next();
+    }
+    await H.expectScreen('zones');
+    assert.ok(await H.btn(t('nav.next')).isDisabled(), 'residential list is empty');
+    assert.equal((await stored(page)).answers['zones@commercial'].counts.hall, 1);
+    await H.back(); await H.expectScreen('occupants');
+    assert.ok(await page.locator('#extra').isVisible(), 'children field for an apartment');
+  }],
+  ['switching branches keeps the architecture answers, transfers nothing', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800'); await H.next();
+    await H.expectScreen('start');
+    await H.back(); await H.expectScreen('land');
+    await H.back(); await H.expectScreen('type'); await H.back(); await H.expectScreen('service');
+    await H.tap('service.interior'); await H.expectScreen('spaceType');
+    let s = await stored(page);
+    assert.equal(s.answers.service, 'interior');
+    await H.back(); await H.expectScreen('service');
+    await H.tap('service.architecture'); await H.expectScreen('type');
+    assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), t('type.house'));
+    await H.tap('type.house'); await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '800', 'architecture answer preserved');
+  }],
+  ['old saved session without service resumes in architecture', async (H, page) => {
+    await page.evaluate(() => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+      v: 1, lang: 'hy', screen: 'land', answers: { type: 'house', land: { value: 700, flag: null } }, utm: {}
+    })));
+    await page.reload();
+    await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '700');
+    assert.equal((await stored(page)).answers.service, 'architecture');
+    await H.back(); await H.expectScreen('type'); await H.back(); await H.expectScreen('service');
+  }],
+  ['interior result: packages, single total, range, included list, notices, no architecture prices', async (H, page) => {
+    await openInterior(page, H);
+    assert.equal(await page.textContent('#fee-box'), t('i.result.hint'));
+    assert.ok(await page.locator('#send').isDisabled(), 'no package yet');
+    assert.equal(await page.locator('[data-package]').count(), 4);
+    assert.deepEqual(await page.$$eval('[data-package] .option-label', (els) => els.map((e) => e.textContent)),
+      ['i1', 'i2', 'i3', 'i4'].map((p) => t('i.pkg.' + p)));
+    assert.equal(MOCK.env.quotes, 0, 'no quote before a package is chosen');
+    await page.click('[data-package="i2"]');
+    await page.waitForSelector('#fee');
+    assert.equal(await page.textContent('#fee'), t('i.result.total').replace('{total}', fmt(141000)));
+    assert.ok(!(await page.locator('#send').isDisabled()));
+    await page.click('#interior-included summary');
+    assert.deepEqual(await page.$$eval('#interior-included li', (els) => els.map((e) => e.textContent)),
+      ['consultation', 'measurements', 'zoning', 'furnishing', 'modeling', 'rendering', 'electrical'].map((k) => t('i.inc.' + k)));
+    await page.click('[data-package="i4"]');
+    await page.waitForSelector('#fee[data-total="352500"]');
+    assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(352500)).replace('{totalMax}', fmt(423000)));
+    assert.equal(await page.locator('#interior-included li').count(), 9, 'list stays open and follows the package');
+    const body = await page.textContent('main');
+    assert.ok(body.includes(t('i.result.revisions')) && body.includes(t('i.result.final')));
+    assert.ok(body.includes(t('i.result.area').replace('{area}', '70,5')));
+    assert.ok(body.includes(t('i.result.package').replace('{package}', t('i.pkg.i4'))));
+    assert.ok(body.includes(t('result.payment').replace('{payment}', t('q.payment.half.short'))));
+    assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')) && !body.includes(t('result.package.hint')));
+    await switchLang(page, 'EN');
+    await page.waitForSelector('#fee');
+    assert.equal(await page.textContent('#fee'), en['i.result.range'].replace('{total}', fmt(352500)).replace('{totalMax}', fmt(423000)));
+    await switchLang(page, 'ՀՅ');
+    const s = await stored(page);
+    assert.equal(s.answers.interiorPackage, 'i4');
+    assert.equal(JSON.stringify(s).includes('352500'), false, 'the price is not saved');
+  }],
+  ['interior result: loading, error, retry, stale answers ignored', async (H, page) => {
+    MOCK.env.quoteFails = true;
+    await openInterior(page, H);
+    await page.click('[data-package="i1"]');
+    await page.waitForSelector('#quote-error');
+    assert.equal(await page.textContent('#quote-error'), t('i.result.error'));
+    assert.ok(await page.locator('#send').isDisabled(), 'no sending after an error');
+    MOCK.env.quoteFails = false;
+    MOCK.env.delayFor = (b) => (b && b.action === 'quote' ? 600 : 0);
+    await page.click('#retry');
+    assert.ok(await page.locator('#quote-loading').isVisible());
+    assert.ok(await page.locator('#send').isDisabled(), 'no sending while loading');
+    await page.waitForSelector('#fee');
+    assert.ok(!(await page.locator('#send').isDisabled()));
+    // a slow answer for i1 arrives after the quick one for i2: i2 stays
+    MOCK.env.delayFor = (b) => (b && b.package === 'i3' ? 1200 : 100);
+    await page.click('[data-package="i3"]');
+    await page.click('[data-package="i2"]');
+    await page.waitForSelector('#fee[data-total="141000"]');
+    const asked = MOCK.env.quotes;
+    // record every price the page shows while the slow answer arrives
+    await page.evaluate(() => {
+      window.__shown = [];
+      new MutationObserver(() => { const f = document.querySelector('#fee'); window.__shown.push(f ? f.dataset.total : null); })
+        .observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await page.waitForTimeout(1400);
+    assert.equal(await page.getAttribute('#fee', 'data-total'), '141000');
+    assert.deepEqual(await page.evaluate(() => window.__shown), [], 'the late answer changes nothing on the page');
+    assert.equal(MOCK.env.quotes, asked, 'and causes no new request');
+    assert.equal(await page.getAttribute('[data-package="i2"]', 'aria-pressed'), 'true');
+  }],
+  ['interior result: change area and payment, reload asks again, contact needs a fresh quote', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i1' });
+    await page.waitForSelector('#fee[data-total="70500"]');
+    await page.click('#change-area'); await H.expectScreen('areaM2');
+    assert.equal(await page.inputValue('#num'), '70,5');
+    await H.type('#num', '80,25'); await H.next();
+    await H.expectScreen('result');
+    await page.waitForSelector('#fee[data-total="80250"]');
+    await page.click('#change-payment'); await H.expectScreen('interiorPayment');
+    await H.tap('q.payment.custom'); await H.btn(t('q.payment.see')).click();
+    await H.expectScreen('result');
+    assert.ok((await page.textContent('main')).includes(t('result.payment').replace('{payment}', t('q.payment.custom'))));
+    await page.waitForSelector('#fee');
+    const before = MOCK.env.quotes;
+    await page.reload(); await H.expectScreen('result');
+    await page.waitForSelector('#fee[data-total="80250"]');
+    assert.equal(MOCK.env.quotes, before + 1, 'recalculated after reload');
+    await page.click('#send'); await H.expectScreen('contact');
+    assert.equal(await page.textContent('h1'), t('contact.title'));
+    assert.equal(MOCK.env.mails.length, 0);
+    await page.reload(); await H.expectScreen('result');
+    await page.waitForSelector('#fee');
+    await page.click('#send'); await H.expectScreen('contact');
+    await H.back(); await H.expectScreen('result');
+  }],
+  ['interior result: start over asks first, then clears the answers', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i3' });
+    await page.click('#restart');
+    assert.ok(await page.getByText(t('result.restartConfirm')).isVisible());
+    await page.click('#restart-no'); await H.expectScreen('result');
+    await page.click('#restart'); await page.click('#restart-yes');
+    await H.expectScreen('service');
+    assert.deepEqual((await stored(page)).answers, {});
+  }],
+  ['interior request: contact, one request on double click, confirmation with its number', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i3', 'occupants:extra': '5 տարեկան', 'spaceType:text': 'stale' });
+    await page.waitForSelector('#fee');
+    await page.click('#send'); await H.expectScreen('contact');
+    assert.equal(await page.textContent('h1'), t('contact.title'));
+    await page.getByRole('button', { name: t('contact.method.whatsapp'), exact: true }).click();
+    await page.fill('#phone', '77 12');
+    await page.click('#submit');
+    assert.ok(await page.getByText(t('contact.errPhone')).isVisible());
+    assert.equal(MOCK.env.mails.length, 0);
+    await page.fill('#phone', '77 000000');
+    MOCK.env.delayMs = 400;
+    await page.click('#submit');
+    await page.click('#submit', { force: true, timeout: 1000 }).catch(() => {});
+    await H.expectScreen('confirm');
+    assert.equal(MOCK.env.mails.length, 1, 'one request');
+    const id = (await page.textContent('#request-id')).split('՝ ')[1];
+    assert.match(id, /^\d{8}-\d{4}-[A-Z2-9]{4}$/);
+    assert.ok(!(await page.textContent('main')).includes(t('gift.note')), 'no gift');
+    const d = JSON.parse(MOCK.env.mails[0].body);
+    assert.deepEqual(Object.keys(d).sort(), ['action', 'answers', 'areaM2', 'contact', 'device', 'lang', 'method', 'package', 'payment',
+      'pricingVersion', 'service', 'total', 'totalMax', 'utm', 'website'].sort());
+    assert.deepEqual([d.action, d.service, d.areaM2, d.package, d.payment, d.total, d.totalMax, d.method, d.contact],
+      ['submit', 'interior', '70.5', 'i3', 'half', 211500, 282000, 'whatsapp', '+374 77000000']);
+    assert.equal(Object.keys(d.answers).filter((k) => !/Text$|children|Notes$/.test(k)).length, 14, 'the other 14 answers');
+    assert.equal(d.answers.areaM2, undefined, 'area stored once');
+    assert.equal(d.answers.spaceTypeText, null, 'stale text dropped');
+    assert.equal(d.answers.children, '5 տարեկան');
+    assert.deepEqual(d.answers.zones, { variant: 'residential', counts: { kitchen: 1 }, custom: [] });
+    assert.deepEqual(d.utm, { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' });
+    assert.deepEqual((await stored(page)).answers, {}, 'answers cleared');
+    await page.reload(); await H.expectScreen('confirm');
+    await page.click('#new-request'); await H.expectScreen('service');
+  }],
+  ['interior request: send failure keeps everything, retry works', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i1', contact: { method: 'email', email: 'client@example.com' } });
+    await page.waitForSelector('#fee');
+    await page.click('#send'); await H.expectScreen('contact');
+    assert.equal(await page.inputValue('#email'), 'client@example.com');
+    MOCK.env.mailFails = true;
+    await page.click('#submit');
+    await page.waitForSelector('#send-error');
+    assert.equal(await page.textContent('#send-error'), t('contact.failed'));
+    assert.equal((await stored(page)).answers.interiorPackage, 'i1', 'answers kept');
+    MOCK.env.mailFails = false;
+    await page.click('#retry');
+    await H.expectScreen('confirm');
+    assert.equal(MOCK.env.mails.length, 1);
+  }],
+  ['interior request: a changed price is shown and sent only after confirmation', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i2' });
+    await page.waitForSelector('#fee[data-total="141000"]');
+    await page.click('#send'); await H.expectScreen('contact');
+    MOCK.gs.FAKE_BUMP = 500;
+    await page.getByRole('button', { name: t('contact.method.call'), exact: true }).click();
+    await page.fill('#phone', '99 000000');
+    await page.click('#submit');
+    await page.waitForSelector('#revised');
+    assert.equal(await page.textContent('#revised-fee'), t('i.result.total').replace('{total}', fmt(141500)));
+    assert.equal(await page.locator('#submit').count(), 0, 'no plain send while a new price waits');
+    assert.equal(MOCK.env.mails.length, 0, 'nothing sent at the new price yet');
+    await page.click('#confirm-revised');
+    await H.expectScreen('confirm');
+    assert.equal(MOCK.env.mails.length, 1);
+    assert.equal(JSON.parse(MOCK.env.mails[0].body).total, 141500);
+  }],
+  ['interior request in Russian: the confirmation follows the language', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i1' });
+    await switchLang(page, 'РУ');
+    await page.waitForSelector('#fee');
+    await page.click('#send'); await H.expectScreen('contact');
+    assert.equal(await page.textContent('h1'), ru['contact.title']);
+    await page.getByRole('button', { name: ru['contact.method.telegram'], exact: true }).click();
+    await page.fill('#phone', '77 000000');
+    await page.click('#submit');
+    await H.expectScreen('confirm');
+    assert.equal(await page.textContent('h1'), ru['confirm.title']);
+    assert.ok((await page.textContent('#request-id')).startsWith(ru['confirm.requestId'].split('{id}')[0]));
+    assert.equal(JSON.parse(MOCK.env.mails[0].body).lang, 'ru');
+  }],
+  ['interior session with architecture answers never shows architecture prices', async (H, page) => {
+    await page.evaluate(() => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+      v: 1, lang: 'hy', screen: 'result', answers: { service: 'interior', type: 'house', package: 'architecture', payment: 'half' }, utm: {}
+    })));
+    await page.reload();
+    await H.expectScreen('result');
+    const body = await page.textContent('main');
+    assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')));
+    assert.equal(await page.locator('[data-package="architecture"]').count(), 0);
+    assert.ok(await page.locator('#send').isDisabled());
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('design-questionnaire.v2')); s.screen = 'contact'; localStorage.setItem('design-questionnaire.v2', JSON.stringify(s)); });
+    await page.reload();
+    await H.expectScreen('result');
+  }],
   ['language switch keeps answers and the current screen', async (H, page) => {
     await start(H, page, 'type.house');
     await H.expectScreen('land');
@@ -331,7 +728,7 @@ const scenarios = [
     assert.deepEqual(s.answers, {}, 'answers cleared after success');
     // reload stays on confirmation; new request starts over
     await page.reload(); await H.expectScreen('confirm');
-    await page.click('#new-request'); await H.expectScreen('type');
+    await page.click('#new-request'); await H.expectScreen('service');
   }],
   ['contact: email for a shop, country code editable for phone', async (H, page) => {
     await openResult(page, H, { ...READY, type: 'shop', 'rooms@shop': {}, 'typeA@shop': 'հագուստ' });
@@ -351,7 +748,7 @@ const scenarios = [
     assert.equal(MOCK.env.mails[0].subject, 'Նոր հայտ · Խանութ · 6 000 դրամ/մ² · Էլ․ փոստ');
     assert.ok(MOCK.env.mails[0].body.includes('Ավտոտնակ: բաց թողնված'));
     assert.ok(MOCK.env.mails[0].body.includes('Նվերի իրավունք: Ոչ'));
-    await page.click('#home'); await H.expectScreen('type');
+    await page.click('#home'); await H.expectScreen('service');
   }],
   ['send failure shows the error, keeps answers, retry works', async (H, page) => {
     await openResult(page, H, READY);
@@ -507,7 +904,7 @@ const scenarios = [
     await page.click('#restart-no');
     await H.expectScreen('result');
     await page.click('#restart'); await page.click('#restart-yes');
-    await H.expectScreen('type');
+    await H.expectScreen('service');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
     assert.deepEqual(saved.answers, {});
     assert.ok(saved.utm, 'UTM kept after restart');
@@ -551,6 +948,7 @@ const scenarios = [
     await H.expectScreen('contact');
   }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
+    await H.expectScreen('service'); await H.tap('service.architecture');
     await H.expectScreen('type');
     const first = page.locator('.option').first();
     assert.equal(await first.locator('.option-label').textContent(), t('type.house'));
@@ -567,6 +965,8 @@ const scenarios = [
     assert.equal(await page.inputValue('#num'), '800');
     await H.back(); await H.expectScreen('type');
     assert.equal(await page.getAttribute(`.option[aria-pressed="true"] .option-label`, 'class'), 'option-label');
+    await H.back(); await H.expectScreen('service');
+    assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), t('service.architecture'));
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
     assert.deepEqual(saved.utm, { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' });
   }],
@@ -579,7 +979,7 @@ const scenarios = [
 ];
 
 const server = await startStatic(PORT);
-const MOCK = await startMock(8792);
+const MOCK = await startMock(8792, { extraGs: [{ name: 'Interior.gs (test stand-in)', code: FAKE_INTERIOR_GS }] });
 const browser = await chromium.launch();
 let failed = 0;
 for (const [name, fn] of scenarios) if (!(await run(browser, name, fn))) failed += 1;

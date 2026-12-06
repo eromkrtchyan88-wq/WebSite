@@ -21,6 +21,13 @@ var METHOD_LABELS = { call: 'Զանգ', whatsapp: 'WhatsApp', viber: 'Viber', te
 function doPost(e) {
   try {
     var data = parseBody_(e);
+    // Interior design requests are routed before the architecture checks. A request without
+    // "service" (sent before that field existed) or with "service":"architecture" and no "action"
+    // follows the original rules below.
+    if (data && typeof data === 'object' && (data.service != null || data.action != null)) {
+      var routed = route_(data);
+      if (routed) return json_(routed);
+    }
     var problem = validate_(data);
     if (problem) {
       console.warn('Rejected request: ' + problem);
@@ -57,6 +64,33 @@ function doPost(e) {
   }
 }
 
+// Returns the answer for an interior request or a refused one, or null to continue with the
+// architecture rules.
+function route_(data) {
+  if (data.service === 'interior') {
+    // {"action":"quote"}: an interior design estimate. No email, no spreadsheet row.
+    if (data.action === 'quote') return quote_(data);
+    // {"action":"submit"}: an interior design request (email, then a row in its own tab)
+    if (data.action === 'submit') return submit_(data);
+    return { ok: false, error: 'action' };
+  }
+  if (data.service !== 'architecture' && (data.service != null || data.action != null)) return { ok: false, error: 'service' };
+  if (data.action != null) return { ok: false, error: 'action' };
+  return null;
+}
+
+// The interior estimate is calculated in a separate, private file of this Apps Script project
+// (not in this repository). Without it, every quote is refused.
+function quote_(data) {
+  if (typeof quoteInterior_ !== 'function') return { ok: false, error: 'unavailable' };
+  return quoteInterior_(data);
+}
+
+function submit_(data) {
+  if (typeof submitInterior_ !== 'function') return { ok: false, error: 'unavailable' };
+  return submitInterior_(data);
+}
+
 // Opening the web app URL in a browser shows this, so you can check the deployment works.
 function doGet() {
   return ContentService.createTextOutput('OK: the questionnaire endpoint is running.');
@@ -77,6 +111,20 @@ function validate_(d) {
   if (typeof d.fee !== 'number' || d.fee % 100 !== 0 || d.fee < 3000 || d.fee > 15000) return 'fee';
   if (d.feeMax != null && (typeof d.feeMax !== 'number' || d.feeMax % 100 !== 0 || d.feeMax <= d.fee || d.feeMax > 15000)) return 'feeMax';
   if (typeof d.startingFrom !== 'boolean') return 'startingFrom';
+  var contactProblem = contactProblem_(d);
+  if (contactProblem) return contactProblem;
+  if (typeof d.subjectType !== 'string' || !d.subjectType.trim() || d.subjectType.length > 60) return 'subjectType';
+  if (!Array.isArray(d.summary) || d.summary.length < 10 || d.summary.length > 60) return 'summary';
+  for (var i = 0; i < d.summary.length; i++) {
+    var r = d.summary[i];
+    if (!Array.isArray(r) || r.length !== 2 || typeof r[0] !== 'string' || typeof r[1] !== 'string') return 'summary row ' + i;
+    if (r[0].length > 100 || r[1].length > 3000) return 'summary row too long ' + i;
+  }
+  return '';
+}
+
+// Contact method and value, shared by architecture and interior requests.
+function contactProblem_(d) {
   if (!METHOD_LABELS[d.method]) return 'method';
   if (typeof d.contact !== 'string' || !d.contact.trim()) return 'contact';
   if (d.method === 'email') {
@@ -84,13 +132,6 @@ function validate_(d) {
   } else {
     var digits = d.contact.replace(/\D/g, '');
     if (!/^\+\d{1,4} \d{5,14}$/.test(d.contact) || digits.length > 15) return 'phone';
-  }
-  if (typeof d.subjectType !== 'string' || !d.subjectType.trim() || d.subjectType.length > 60) return 'subjectType';
-  if (!Array.isArray(d.summary) || d.summary.length < 10 || d.summary.length > 60) return 'summary';
-  for (var i = 0; i < d.summary.length; i++) {
-    var r = d.summary[i];
-    if (!Array.isArray(r) || r.length !== 2 || typeof r[0] !== 'string' || typeof r[1] !== 'string') return 'summary row ' + i;
-    if (r[0].length > 100 || r[1].length > 3000) return 'summary row too long ' + i;
   }
   return '';
 }

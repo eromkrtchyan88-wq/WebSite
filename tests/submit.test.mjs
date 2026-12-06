@@ -11,7 +11,7 @@ const dict = JSON.parse(readFileSync(new URL('../content/i18n/hy.json', import.m
 const hy = (k) => { if (!(k in dict)) throw new Error('missing hy key ' + k); return dict[k]; };
 
 const houseAnswers = {
-  type: 'house', land: { value: 600, flag: null }, start: '6m',
+  service: 'architecture', type: 'house', land: { value: 600, flag: null }, start: '6m',
   budget: { value: 60000000, currency: 'AMD', flag: null }, landStage: 'own',
   location: { region: 'kotayk', community: 'Ծաղկաձոր' }, priorities: ['light', 'budget'], area: { value: 220, flag: null }, floors: 2,
   'rooms@house': { counts: { bedroom: 3, livingRoom: 1, kitchen: 1 }, custom: [{ name: 'Սաունա', qty: 1 }] },
@@ -72,7 +72,7 @@ test('summary follows spec section 4 order, in Armenian', () => {
 
 test('no land, hotel: correct "skipped" values, parking and no gift', () => {
   const a = {
-    type: 'hotel', land: { value: null, flag: 'none' }, landStage: 'own', start: 'unknown', budget: { flag: 'undecided' },
+    service: 'architecture', type: 'hotel', land: { value: null, flag: 'none' }, landStage: 'own', start: 'unknown', budget: { flag: 'undecided' },
     area: { value: null, flag: 'unknown' }, floors: 3,
     'rooms@hotel': { counts: { double: 20 } }, 'typeA@hotel': 40, 'typeB@hotel': ['spa', 'other'], 'typeB@hotel:text': 'լողավազան',
     bathrooms: '__skipped', roof: 'unknown', windows: 'no', garage: 'one', pool: 'no', terrace: 'no',

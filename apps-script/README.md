@@ -134,3 +134,23 @@ node tests/mock-apps-script.mjs 8790
 
 Then set `endpoint: 'http://localhost:8790/exec'` in `js/config.js` (don't commit that), serve the site
 with `npm run serve`, and the emails are printed in the terminal.
+
+## Interior design estimates (`"action": "quote"`)
+
+Request `{"action":"quote","service":"interior","areaM2":"70,5","package":"i2"}`, answer
+`{"ok":true,"total":…,"totalMax":null,"currency":"AMD","pricingVersion":"…"}` (for a range,
+`totalMax` is the upper total). Requests with `"service":"interior"` are routed before the
+architecture checks; unknown services and actions are refused. `doPost` sends the quote to `quoteInterior_`, which lives in a second,
+**private** file of the same Apps Script project (`Interior.gs`). That file holds the interior
+rates and is deliberately not in this repository or the published site: add it in the script
+editor (**+** → Script) next to `Code.gs`. Without it every quote is answered `{"ok": false,
+"error": "unavailable"}`. A quote never sends an email and never writes a spreadsheet row.
+
+`{"action":"submit","service":"interior", …}` (an interior request) goes to `submitInterior_` in
+the same private file. It checks every field and the contact like the architecture requests,
+recalculates the price and, if it differs from what the visitor saw, answers
+`{"ok":false,"error":"priceChanged","total":…,"totalMax":…}` without sending anything; the site
+then asks the visitor to confirm the new estimate. Otherwise it sends the Armenian email (the
+email confirms the request) and adds a row to the **Ինտերիերի հայտեր** tab, with fixed columns.
+A spreadsheet problem is logged and does not fail the request. All other requests follow the
+original rules unchanged.

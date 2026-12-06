@@ -10,7 +10,7 @@ export function formatFee(n) {
 }
 
 export function hasGift(content, answers) {
-  return content.result.giftTypes.includes(answers.type);
+  return answers.service === 'architecture' && content.result.giftTypes.includes(answers.type);
 }
 
 // Label shown on the result screen for the chosen payment preference.
@@ -32,6 +32,20 @@ function disclosure(summary, body, id, cls = '', open = false) {
   return h('details', { class: 'disclosure' + cls, id, open },
     h('summary', null, summary),
     h('div', { class: 'disclosure-body' }, body));
+}
+
+// "Սկսել նորից" with its confirmation, shared by both result pages.
+export function restartControls(ctx) {
+  const { t } = ctx;
+  return ctx.view.confirmRestart
+    ? h('div', { class: 'confirm-box', role: 'group', 'aria-labelledby': 'restart-q' },
+        h('p', { id: 'restart-q' }, t('result.restartConfirm')),
+        h('div', { class: 'confirm-actions' },
+          h('button', { type: 'button', class: 'btn btn-ghost', id: 'restart-no',
+            onclick: () => { ctx.view.confirmRestart = false; ctx.rerender({ keepScroll: true, focus: '#restart' }); } }, t('result.restartNo')),
+          h('button', { type: 'button', class: 'btn btn-secondary', id: 'restart-yes', onclick: () => ctx.restart() }, t('result.restartYes'))))
+    : h('button', { type: 'button', class: 'btn btn-link', id: 'restart',
+        onclick: () => { ctx.view.confirmRestart = true; ctx.rerender({ keepScroll: true, focus: '#restart-no' }); } }, t('result.restart'));
 }
 
 export function renderResult(ctx) {
@@ -65,7 +79,7 @@ export function renderResult(ctx) {
         ]
       : h('p', { class: 'fee-hint' }, t(cfg.hint)));
 
-  const gift = hasGift(content, answers);
+  const gift = hasGift(content, activeAnswers(content, answers));
   const giftCfg = content.result.giftIncluded;
   const list = (items) => h('ul', null, items.map((k) => h('li', null, t(k))));
   // what the chosen package includes; hidden until a package is chosen and for "Դեռ չգիտեմ"
@@ -83,15 +97,7 @@ export function renderResult(ctx) {
       ]
     : includes ? disclosure(t('result.designIncluded'), includedList, 'design-included', ' accent-card', !!ctx.view.includedOpen) : null;
 
-  const restartArea = ctx.view.confirmRestart
-    ? h('div', { class: 'confirm-box', role: 'group', 'aria-labelledby': 'restart-q' },
-        h('p', { id: 'restart-q' }, t('result.restartConfirm')),
-        h('div', { class: 'confirm-actions' },
-          h('button', { type: 'button', class: 'btn btn-ghost', id: 'restart-no',
-            onclick: () => { ctx.view.confirmRestart = false; ctx.rerender({ keepScroll: true, focus: '#restart' }); } }, t('result.restartNo')),
-          h('button', { type: 'button', class: 'btn btn-secondary', id: 'restart-yes', onclick: () => ctx.restart() }, t('result.restartYes'))))
-    : h('button', { type: 'button', class: 'btn btn-link', id: 'restart',
-        onclick: () => { ctx.view.confirmRestart = true; ctx.rerender({ keepScroll: true, focus: '#restart-no' }); } }, t('result.restart'));
+  const restartArea = restartControls(ctx);
 
   return h('section', { class: 'screen result', 'data-screen': 'result', 'aria-labelledby': 'q-title' },
     h('h1', { id: 'q-title', tabindex: '-1' }, t(cfg.title)),

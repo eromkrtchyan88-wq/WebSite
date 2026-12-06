@@ -23,12 +23,23 @@ export function evalCond(cond, answers) {
 
 // Where an answer is stored. Type-dependent screens (9, 10, 11) keep a separate answer per
 // building type, so switching the type on screen 1 never mixes up room lists.
+// Screens with 'variants' (interior screen 6: residential or commercial rooms) keep one answer per variant.
 export function answerKey(screen, answers) {
+  if (screen.variants) return `${screen.id}@${pickVariant(screen, answers).key}`;
   return screen.byType ? `${screen.id}@${answers.type}` : screen.id;
+}
+
+// The first variant whose 'showIf' holds; the last one is the default.
+export function pickVariant(screen, answers) {
+  return screen.variants.find((v) => evalCond(v.showIf, answers)) || screen.variants[screen.variants.length - 1];
 }
 
 // Returns the screen definition with type-specific content merged in (screens 9–11).
 export function resolveScreen(content, screen, answers) {
+  if (screen.variants) {
+    const { key, showIf, ...variant } = pickVariant(screen, answers);
+    return { ...screen, ...variant };
+  }
   if (!screen.byType) return screen;
   const typeDef = content.types[answers.type];
   if (!typeDef || !typeDef[screen.id]) return null;
@@ -39,20 +50,59 @@ export function findScreen(content, id) {
   return content.screens.find((s) => s.id === id) || null;
 }
 
-// A screen is shown when its 'showIf' holds and, for type-dependent screens, when the chosen
-// building type has that screen in 'types' (leave it out there to drop the question for that type).
+// A screen is shown when it belongs to the chosen service ('branch', screen 0), its 'showIf' holds
+// and, for type-dependent screens, when the chosen building type has that screen in 'types'
+// (leave it out there to drop the question for that type).
 export function visibleScreens(content, answers) {
-  return content.screens.filter((s) => evalCond(s.showIf, answers)
+  return content.screens.filter((s) => (!s.branch || s.branch === answers.service)
+    && evalCond(s.showIf, answers)
     && (!s.byType || !answers.type || !!resolveScreen(content, s, answers)));
 }
 
 // The answers that count: those of screens on the current path. Answers left over from another
 // building type (chosen earlier, then changed on screen 1) are dropped, so they cannot change the fee.
+// The other service's answers, and its result-page fields ('branchFields'), are dropped the same way,
+// so nothing (answers, package, price, gift) carries over between the two services.
 export function activeAnswers(content, answers) {
-  const hidden = content.screens.filter((s) => !s.byType && !isVisible(content, s.id, answers)).map((s) => s.id);
   const out = { ...answers };
-  for (const id of hidden) delete out[id];
+  for (const s of content.screens) {
+    if (isVisible(content, s.id, answers)) {
+      cleanVisible(content, s, answers, out);
+      continue;
+    }
+    if (s.variants) {
+      for (const k of Object.keys(out)) if (k.startsWith(s.id + '@')) delete out[k];
+      delete out[s.id + ':extra'];
+    } else if (s.byType) {
+      if (s.branch && s.branch !== answers.service) {
+        for (const k of Object.keys(out)) if (k.startsWith(s.id + '@')) delete out[k];
+      }
+    } else {
+      delete out[s.id];
+      delete out[s.id + ':text'];
+      delete out[s.id + ':extra'];
+    }
+  }
+  for (const [branch, fields] of Object.entries(content.branchFields || {})) {
+    if (branch !== answers.service) for (const f of fields) delete out[f];
+  }
   return out;
+}
+
+// On a screen that is shown: drops the "Այլ" text of an option no longer chosen, the note field
+// ('extra') when its condition no longer holds, and the room list of the other variant.
+function cleanVisible(content, s, answers, out) {
+  if (s.byType) return;
+  const key = answerKey(s, answers);
+  if (s.variants) {
+    for (const k of Object.keys(out)) if (k.startsWith(s.id + '@') && k !== key) delete out[k];
+    return;
+  }
+  const v = answers[key];
+  const chosen = Array.isArray(v) ? v : [v];
+  const textOpt = (s.options || []).some((o) => o.text && chosen.includes(o.value));
+  if (s.options && !textOpt) delete out[key + ':text'];
+  if (s.extra && !evalCond(s.extra.showIf, answers)) delete out[key + ':extra'];
 }
 
 export function isVisible(content, id, answers) {
@@ -104,6 +154,7 @@ export function optionsFor(content, spec, answers) {
   return spec.options || [];
 }
 
+const isExclusive = (spec, v) => (spec.options || []).some((o) => o.value === v && o.exclusive);
 const isPositive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 const filled = (s) => typeof s === 'string' && s.trim().length > 0;
 
@@ -123,10 +174,14 @@ export function isComplete(content, spec, answers) {
       return (spec.options || []).some((o) => o.value === value);
     case 'multi': {
       if (!Array.isArray(value) || value.length === 0) return false;
-      if (spec.max && value.length > spec.max) return false;
-      const allowed = optionsFor(content, spec, answers).map((o) => o.value);
-      return value.every((v) => allowed.includes(v));
+      if (spec.max && value.filter((v) => !isExclusive(spec, v)).length > spec.max) return false;
+      const options = optionsFor(content, spec, answers);
+      if (!value.every((v) => options.some((o) => o.value === v))) return false;
+      const needsText = options.some((o) => o.text && o.text.required && value.includes(o.value));
+      return !needsText || filled(answers[key + ':text']);
     }
+    case 'area':
+      return isPositive(value) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
     case 'numberFlags':
       return !!value && (!!value.flag || isPositive(value.value));
     case 'budget':
@@ -139,8 +194,11 @@ export function isComplete(content, spec, answers) {
       return isPositive(value);
     case 'text':
       return filled(value);
-    case 'rooms':
-      return true; // an empty programme is a valid answer
+    case 'rooms': {
+      if (!spec.required) return true; // an empty programme is a valid answer
+      const r = value || {};
+      return Object.values(r.counts || {}).some((n) => n > 0) || (r.custom || []).some((c) => c.qty > 0);
+    }
     default:
       return false;
   }

@@ -47,6 +47,8 @@ and are not listed here.
 | `common.noPriceEffect` | Չի ազդում սակագնի վրա | Не влияет на тариф | Does not affect the rate |
 | `common.multiHint` | Կարող եք ընտրել մի քանիսը | Можно выбрать несколько | You can choose more than one |
 | `unit.m2` | մ² | м² | m² |
+| `common.other` | Այլ | Другое | Other |
+| `unit.people` | մարդ | чел. | people |
 
 ## Screen 1 · building type
 
@@ -266,7 +268,7 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `contact.title` | Ինչպե՞ս կապվենք ձեզ հետ։ | Как с вами связаться? | How should we contact you? |
+| `contact.title` | Ինչպե՞ս կապվենք ՁԵԶ հետ։ | Как с вами связаться? | How should we contact you? |
 | `contact.subtitle` | Ընտրեք մեկ եղանակ։ | Выберите один способ. | Choose one way. |
 | `contact.method.call` | Զանգ | Звонок | Phone call |
 | `contact.method.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
@@ -292,11 +294,143 @@ and are not listed here.
 | `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
 | `confirm.home` | Գլխավոր էջ | Главная страница | Home page |
 | `confirm.new` | Լրացնել նոր հայտ | Заполнить новую заявку | Fill in a new request |
+| `confirm.requestId` | Հայտի համարը՝ {id} | Номер заявки: {id} | Request number: {id} |
 
 ## Other
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
+| `q.service.title` | Ի՞նչ ծառայություն է ՁԵԶ անհրաժեշտ։ | Какая услуга вам нужна? | Which service do you need? |
+| `service.architecture` | Ճարտարապետական նախագծում | Архитектурное проектирование | Architectural design |
+| `service.interior` | Ինտերիերի դիզայն | Дизайн интерьера | Interior design |
+| `i.result.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
+| `i.result.hint` | Ընտրեք փաթեթը՝ մոտավոր արժեքը տեսնելու համար։ | Выберите пакет, чтобы увидеть ориентировочную стоимость. | Select a package to see the estimated cost. |
+| `i.result.loading` | Հաշվարկում ենք արժեքը… | Рассчитываем стоимость… | Calculating the cost… |
+| `i.result.total` | ՁԵՐ նախագծի նախնական արժեքը՝ {total} դրամ։ | Предварительная стоимость вашего проекта: {total} драмов. | Estimated cost of your design project: {total} AMD. |
+| `i.result.range` | ՁԵՐ նախագծի նախնական արժեքը՝ {total}–{totalMax} դրամ։ | Предварительная стоимость вашего проекта: {total}–{totalMax} драмов. | Estimated cost of your design project: {total}–{totalMax} AMD. |
+| `i.result.error` | Չհաջողվեց հաշվարկել արժեքը։ Ստուգեք ինտերնետ կապը և փորձեք կրկին։ | Не удалось рассчитать стоимость. Проверьте подключение к интернету и попробуйте ещё раз. | We couldn’t calculate the cost. Check your internet connection and try again. |
+| `i.result.retry` | Փորձել կրկին | Попробовать снова | Try again |
+| `i.result.revisions` | Նախագծման ընթացքում կարող եք նախագիծը փոփոխել առավելագույնը 3 անգամ։ | В процессе проектирования вы можете вносить изменения в проект не более 3 раз. | You may make changes to the project up to three times during the design process. |
+| `i.result.final` | Վերջնական արժեքը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательную стоимость мы уточним после обсуждения вашей заявки. | We’ll confirm the final cost after discussing your request. |
+| `i.result.area` | Մակերես՝ {area} մ² | Площадь: {area} м² | Area: {area} m² |
+| `i.result.package` | Փաթեթ՝ {package} | Пакет: {package} | Package: {package} |
+| `i.result.change` | Փոխել | Изменить | Change |
+| `i.result.included` | Ի՞նչ է ներառված | Что входит? | What’s included? |
+| `i.revised.title` | Արժեքը թարմացվել է։ | Стоимость обновилась. | The estimate has been updated. |
+| `i.revised.question` | Ուղարկե՞լ հայտը այս արժեքով։ | Отправить заявку с этой стоимостью? | Send the request with this estimate? |
+| `i.revised.send` | Ուղարկել նոր արժեքով | Отправить с новой стоимостью | Send with the new estimate |
+| `i.pkg.i1` | Դիզայն և 3D պատկերներ | Дизайн и 3D-визуализация | Design and 3D visuals |
+| `i.pkg.i2` | Դիզայն և էլեկտրականության գծագիր | Дизайн и электрический план | Design and electrical plan |
+| `i.pkg.i3` | Ամբողջական գծագրային փաթեթ | Полный комплект чертежей | Complete drawing package |
+| `i.pkg.i4` | Ամբողջական նախագիծ և հեղինակային հսկողություն | Полный проект и авторский надзор | Complete design and designer supervision |
+| `i.inc.consultation` | Խորհրդակցություն | Консультация | Consultation |
+| `i.inc.measurements` | Չափագրում | Обмеры помещения | Site measurements |
+| `i.inc.zoning` | Զոնավորում | Зонирование | Space planning |
+| `i.inc.furnishing` | Կահավորում | Расстановка мебели | Furniture layout |
+| `i.inc.modeling` | Մոդելավորում | 3D-моделирование | 3D modeling |
+| `i.inc.rendering` | Ռենդերինգ | Визуализация | Rendering |
+| `i.inc.electrical` | Էլեկտրականության գծագիր | Электрический план | Electrical plan |
+| `i.inc.drawings` | Գծագրերի ամբողջական փաթեթ | Полный комплект чертежей | Full set of drawings |
+| `i.inc.drawingsI4` | Գծագրեր՝ կահույք, սալիկների դասավորություն, գիպսաստվարաթղթե աշխատանքներ, էլեկտրամոնտաժ | Чертежи: мебель, раскладка плитки, работы из гипсокартона, электромонтаж | Drawings covering furniture, tile layouts, plasterboard work and electrical installations |
+| `i.inc.render360` | 360° ռենդերներ | Визуализации 360° | 360° renders |
+| `i.inc.supervision` | Հեղինակային հսկողություն | Авторский надзор | Supervision by the designer |
+| `i.other.label` | Նշեք տարբերակը | Уточните вариант | Please specify |
+| `i.maxTwo` | Կարող եք ընտրել մինչև երկու տարբերակ | Можно выбрать не более двух вариантов | You can choose up to two |
+| `i.spaceType.title` | Ի՞նչ տարածքի համար է ՁԵԶ անհրաժեշտ դիզայն։ | Для какого помещения вам нужен дизайн? | What kind of space do you need designed? |
+| `i.spaceType.apartment` | Բնակարան | Квартира | Apartment |
+| `i.spaceType.house` | Առանձնատուն | Частный дом | Detached house |
+| `i.spaceType.office` | Գրասենյակ | Офис | Office |
+| `i.spaceType.shop` | Խանութ | Магазин | Shop |
+| `i.spaceType.cafe` | Սրճարան կամ ռեստորան | Кафе или ресторан | Café or restaurant |
+| `i.purpose.title` | Ի՞նչ նպատակով եք օգտագործելու տարածքը։ | Как вы будете использовать помещение? | How will you use the space? |
+| `i.purpose.residence` | Անձնական բնակություն | Для собственного проживания | Personal residence |
+| `i.purpose.longRent` | Երկարաժամկետ վարձակալություն | Долгосрочная аренда | Long-term rental |
+| `i.purpose.shortRent` | Օրավարձով տրամադրում | Посуточная аренда | Short-term rental |
+| `i.purpose.bothRent` | Երկու տեսակի վարձակալություն | Оба вида аренды | Both rental types |
+| `i.purpose.business` | Սեփական բիզնես | Собственный бизнес | My own business |
+| `i.areaM2.title` | Քանի՞ մ² տարածքի համար է ՁԵԶ անհրաժեշտ դիզայն։ | Для какой площади вам нужен дизайн, в м²? | How many square meters do you need designed? |
+| `i.areaM2.subtitle` | Մուտքագրեք նախագծվող մակերեսը մ²-ով։ Օրինակ՝ 70,5։ | Укажите проектируемую площадь в м². Например: 70,5. | Enter the area to be designed in m². For example: 70.5. |
+| `i.areaM2.error` | Մուտքագրեք դրական թիվ՝ առավելագույնը երկու տասնորդական նիշով։ | Введите положительное число, не более двух знаков после запятой. | Enter a positive number with up to two decimal places. |
+| `i.condition.title` | Ի՞նչ վիճակում է այժմ ՁԵՐ տարածքը։ | В каком состоянии сейчас ваше помещение? | What condition is your space in now? |
+| `i.condition.unfinished` | Առանց հարդարման | Без отделки | Unfinished |
+| `i.condition.partial` | Մասնակի հարդարված | С частичной отделкой | Partially finished |
+| `i.condition.renovated` | Վերանորոգված | С ремонтом | Renovated |
+| `i.condition.renovating` | Վերանորոգումն ընթացքի մեջ է | Идёт ремонт | Being renovated |
+| `i.condition.construction` | Դեռ կառուցվում է | Ещё строится | Under construction |
+| `i.occupants.title` | Քանի՞ մարդ է սովորաբար օգտվելու տարածքից։ | Сколько человек будет регулярно пользоваться помещением? | How many people will regularly use the space? |
+| `i.occupants.subtitle` | Նշեք մարդկանց քանակը կամ ընտրեք «Դեռ չգիտեմ»։ | Укажите количество человек или выберите «Пока не знаю». | Enter the number of people or choose “I don’t know yet”. |
+| `i.occupants.children` | Երեխաների տարիքային խմբերը՝ ըստ ցանկության | Возрастные группы детей — по желанию | Children’s age groups (optional) |
+| `i.zones.title` | Ո՞ր սենյակներն ու գոտիներն եք ուզում նախագծել։ | Какие комнаты и зоны вы хотите спроектировать? | Which rooms and areas would you like us to design? |
+| `i.zones.add` | Այլ | Другое | Other |
+| `i.zones.addName` | Սենյակի կամ գոտու անվանումը | Название комнаты или зоны | Name of the room or area |
+| `zone.livingRoom` | Հյուրասենյակ | Гостиная | Living room |
+| `zone.kitchen` | Խոհանոց | Кухня | Kitchen |
+| `zone.bedroom` | Ննջասենյակ | Спальня | Bedroom |
+| `zone.children` | Մանկական սենյակ | Детская | Children’s room |
+| `zone.bathroom` | Սանհանգույց | Санузел | Bathroom |
+| `zone.hallway` | Միջանցք | Коридор | Hallway |
+| `zone.office` | Աշխատասենյակ | Кабинет | Home office |
+| `zone.reception` | Ընդունարան | Ресепшн | Reception |
+| `zone.workstation` | Աշխատատեղ | Рабочее место | Workstation |
+| `zone.hall` | Սրահ | Зал | Main hall |
+| `zone.storage` | Պահեստ | Склад | Storage |
+| `zone.restroom` | Սանհանգույց | Санузел | Restroom |
+| `i.layout.title` | Ցանկանո՞ւմ եք փոխել տարածքի հատակագիծը։ | Хотите изменить планировку помещения? | Would you like to change the floor plan? |
+| `i.layout.keep` | Պահպանել առկա բաժանումը | Сохранить текущую планировку | Keep the current layout |
+| `i.layout.combine` | Միավորել սենյակներ | Объединить комнаты | Combine rooms |
+| `i.layout.divide` | Բաժանել տարածքը | Разделить пространство | Divide the space |
+| `i.layout.rethink` | Վերանայել ամբողջ հատակագիծը | Полностью пересмотреть планировку | Rethink the entire layout |
+| `i.layout.recommend` | Սպասում եմ առաջարկի | Жду вашего предложения | I’d like a recommendation |
+| `i.constraints.title` | Ի՞նչ սահմանափակումներ պետք է հաշվի առնենք։ | Какие ограничения нужно учесть? | What restrictions should we take into account? |
+| `i.constraints.walls` | Անփոփոխ պատեր | Стены, которые нельзя менять | Walls that must stay in place |
+| `i.constraints.utilities` | Անշարժ ջրագծեր կամ այլ ցանցեր | Неподвижные трубы или другие коммуникации | Fixed plumbing or other utilities |
+| `i.constraints.finishes` | Պահպանվող հարդարում | Отделка, которую нужно сохранить | Finishes to preserve |
+| `i.constraints.rules` | Շենքի կանոններ | Правила дома | Building rules |
+| `i.constraints.none` | Չկան | Нет | None |
+| `i.retained.title` | Առկա կահույքից կամ տեխնիկայից ի՞նչ եք ուզում պահպանել։ | Что из имеющейся мебели или техники вы хотите сохранить? | Which existing furniture or appliances would you like to keep? |
+| `i.retained.furniture` | Միայն կահույք | Только мебель | Furniture only |
+| `i.retained.appliances` | Միայն տեխնիկա | Только технику | Appliances only |
+| `i.retained.both` | Երկուսն էլ | И то, и другое | Both |
+| `i.retained.nothing` | Ոչինչ | Ничего | Neither |
+| `i.retained.notes` | Պահպանվող իրերը՝ ըստ ցանկության | Что именно сохраняется — по желанию | Items to keep (optional) |
+| `i.functions.title` | Ի՞նչ հատուկ գոտիներ են ՁԵԶ անհրաժեշտ։ | Какие отдельные зоны вам нужны? | Which dedicated areas do you need? |
+| `i.functions.work` | Աշխատանքային անկյուն | Рабочий уголок | Work area |
+| `i.functions.storage` | Պահեստային տարածք | Место для хранения | Storage space |
+| `i.functions.dressing` | Հանդերձարան | Гардеробная | Dressing room |
+| `i.functions.hobby` | Հոբբիի գոտի | Зона для хобби | Hobby area |
+| `i.functions.guests` | Հյուրերի անկյուն | Гостевая зона | Guest area |
+| `i.functions.accessible` | Հարմարեցված սանհանգույց | Адаптированный санузел | Accessible bathroom |
+| `i.functions.none` | Չկան | Не нужны | None |
+| `i.systems.title` | Ի՞նչ տեխնիկական պահանջներ ունեք։ | Какие у вас технические требования? | What technical requirements do you have? |
+| `i.systems.lighting` | Լուսավորության տարբեր ռեժիմներ | Разные сценарии освещения | Lighting scenes |
+| `i.systems.outlets` | Լրացուցիչ վարդակներ կամ ցանց | Дополнительные розетки или сеть | Extra outlets or network connections |
+| `i.systems.smart` | Խելացի տուն | Умный дом | Smart home features |
+| `i.systems.climate` | Ջեռուցում կամ օդորակում | Отопление или кондиционирование | Heating or air conditioning |
+| `i.systems.soundproof` | Ձայնամեկուսացում | Звукоизоляция | Soundproofing |
+| `i.systems.none` | Չկան | Нет | None |
+| `i.style.title` | Ո՞ր ոճերն են ՁԵԶ ավելի մոտ։ | Какие стили вам ближе? | Which styles appeal to you most? |
+| `i.style.contemporary` | Ժամանակակից | Современный | Contemporary |
+| `i.style.minimalist` | Մինիմալիստական | Минимализм | Minimalist |
+| `i.style.classical` | Դասական | Классический | Classical |
+| `i.style.neoclassical` | Նեոդասական | Неоклассика | Neoclassical |
+| `i.style.scandinavian` | Սկանդինավյան | Скандинавский | Scandinavian |
+| `i.style.loft` | Լոֆթ | Лофт | Loft |
+| `i.style.designer` | Սպասում եմ դիզայների առաջարկին | Жду предложения дизайнера | I’d like the designer’s recommendation |
+| `i.interiorPriorities.title` | Ի՞նչն է ամենակարևորը ՁԵԶ համար։ | Что для вас важнее всего? | What matters most to you? |
+| `i.interiorPriorities.comfort` | Հարմարավետություն | Комфорт | Comfort |
+| `i.interiorPriorities.looks` | Գեղեցիկ տեսք | Красивый внешний вид | Visual appeal |
+| `i.interiorPriorities.durability` | Դիմացկունություն | Долговечность | Durability |
+| `i.interiorPriorities.budget` | Բյուջեի պահպանում | Соблюдение бюджета | Staying within budget |
+| `i.interiorPriorities.tech` | Նոր տեխնոլոգիաներ | Новые технологии | New technology |
+| `i.fitoutBudget.title` | Որքա՞ն եք նախատեսում ծախսել վերանորոգման և կահավորման համար։ | Сколько вы планируете потратить на ремонт и меблировку? | How much do you plan to spend on renovation and furnishings? |
+| `i.fitoutBudget.hint` | Նախագծման վճարն այստեղ մի ներառեք։ | Не включайте сюда стоимость проектирования. | Please exclude the design fee. |
+| `i.fitoutBudget.undecided` | Դեռ չեմ որոշել | Пока не решил(а) | I haven’t decided yet |
+| `i.deadline.title` | Ե՞րբ եք ցանկանում ավարտել աշխատանքները։ | Когда вы хотите завершить работы? | When would you like the work to be finished? |
+| `i.deadline.month` | Մեկ ամսվա ընթացքում | В течение месяца | Within one month |
+| `i.deadline.to3` | 1 ամսից ավելի՝ մինչև 3 ամիս | Более 1 месяца, до 3 месяцев | More than one month and up to three months |
+| `i.deadline.to6` | 3 ամսից ավելի՝ մինչև 6 ամիս | Более 3 месяцев, до 6 месяцев | More than three months and up to six months |
+| `i.deadline.later` | 6 ամսից ավելի ուշ | Позже чем через 6 месяцев | More than six months from now |
+| `i.deadline.none` | Հստակ ժամկետ չկա | Точного срока нет | No fixed deadline |
 | `q.priorities.title` | Ի՞նչն է ամենակարևորը ՁԵԶ համար։ | Что для вас важнее всего? | What matters most to you? |
 | `q.priorities.light` | Լույս և տեսարաններ | Свет и виды | Light and views |
 | `q.priorities.warmth` | Ջերմություն և բնական նյութեր | Тепло и натуральные материалы | Warmth and natural materials |

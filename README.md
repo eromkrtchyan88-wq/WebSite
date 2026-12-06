@@ -21,8 +21,10 @@ A one-question-per-screen questionnaire for visitors from an Instagram ad. It sh
 | `js/flow.js` | Navigation and branching logic |
 | `js/submit.js` | Builds the request (Armenian email text) and sends it |
 | `js/ui.js`, `js/result.js`, `js/contact.js` | Screens |
+| `js/quote.js`, `js/interior-result.js`, `js/interior-submit.js` | Interior: asks the Apps Script for the estimate, result page, request |
 | `apps-script/` | The Google Apps Script that emails you; see its [README](apps-script/README.md) |
 | `docs/translations-review.md` | All texts in three languages, side by side |
+| `docs/interior-deploy.md` | Interior release: order, steps, checks and rollback |
 | `tests/` | Automated tests |
 
 ---
@@ -94,6 +96,24 @@ Everything is in `content/questions.json`:
   Conditions: `eq`, `ne`, `in`, `notIn`, combined with `all`, `any`, `not`.
   Example: the pool screen has `{ "path": "type", "in": ["house", "hotel"] }`, so only
   Առանձնատուն and Հյուրանոց see it.
+- **`branch`**: the first screen (`service`) chooses the service: `architecture` or `interior`.
+  A screen with `"branch": "architecture"` appears only on that path. Answers of the other branch
+  stay saved (switching back restores them) but are never used for the price, the gift or the
+  request. `branchFields` lists answers kept on the result page (e.g. `package`) that belong to
+  one branch. Interior: questions 01–15 (`n`), then `interiorPayment` (the payment screen with the
+  same options, stored separately) and the interior result page (`js/interior-result.js`): four
+  packages from `interior` in `questions.json` (names and included services only), and the
+  estimate asked from the Apps Script (`js/quote.js`, `"action": "quote"`). No interior price is
+  calculated or stored in the site. Interior answer ids never repeat architecture ids
+  (e.g. `interiorPriorities`).
+- **`area`** kind: m² with up to two decimals (70,5 or 70.5); invalid input shows `error`.
+- **`variants`**: a `rooms` screen whose list depends on earlier answers (interior 06: residential or
+  commercial). The first variant whose `showIf` holds is used; the answer is stored per variant
+  (`zones@residential`). `"required": true` needs at least one room.
+- **`extra`**: an optional note field under the answer, shown when its `showIf` holds, stored as
+  `<id>:extra` (children's ages on 05, items to keep on 09).
+- **`max`** with **`hint`**: e.g. at most two styles. Options with `"exclusive": true` ("Չկան",
+  "Դեռ չգիտեմ") stay selectable and clear the others.
 - **`types`**: per building type, the room groups for screen 9 (`rooms.groups[].items`), and the
   questions for screen 10 (`typeA`) and 11 (`typeB`). Every room id needs a `room.<id>` text in the
   three language files. Leave `rooms`, `typeA` or `typeB` out of a type to drop that question for it

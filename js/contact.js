@@ -1,6 +1,7 @@
 // Contact screen (one method + one matching field) and confirmation screen.
 import { h } from './ui.js';
 import { METHODS, PHONE_METHODS, validateContact } from './validate.js';
+import { formatFee } from './result.js';
 
 export const DEFAULT_CODE = '+374';
 
@@ -83,7 +84,19 @@ export function renderContact(ctx) {
   honeypot.querySelector('input').addEventListener('input', (e) => { ctx.view.honeypot = e.target.value; });
 
   const sending = !!ctx.view.sending;
-  const submitBtn = ctx.view.failed
+  // interior: the server's estimate changed since the result page; send only after confirmation
+  const revised = ctx.view.revised;
+  const revisedBox = revised
+    ? h('div', { class: 'confirm-box', role: 'alert', id: 'revised' },
+        h('p', null, t('i.revised.title')),
+        h('p', { class: 'fee', id: 'revised-fee' }, revised.totalMax
+          ? t('i.result.range', { total: formatFee(revised.total), totalMax: formatFee(revised.totalMax) })
+          : t('i.result.total', { total: formatFee(revised.total) })),
+        h('p', null, t('i.revised.question')),
+        h('div', { class: 'confirm-actions' },
+          h('button', { type: 'button', class: 'btn btn-primary', id: 'confirm-revised', onclick: () => ctx.confirmRevised() }, t('i.revised.send'))))
+    : null;
+  const submitBtn = revised ? null : ctx.view.failed
     ? h('button', { type: 'submit', class: 'btn btn-primary btn-block' + (sending ? ' is-busy' : ''), id: 'retry', disabled: sending, 'aria-busy': String(sending) }, t('contact.retry'))
     : h('button', { type: 'submit', class: 'btn btn-primary btn-block' + (sending ? ' is-busy' : ''), id: 'submit', disabled: sending || !c.method, 'aria-busy': String(sending) }, t('contact.send'));
 
@@ -106,6 +119,7 @@ export function renderContact(ctx) {
   h('div', { class: 'body stack-lg' }, methods, field, honeypot),
   h('p', { class: 'privacy' }, t('contact.privacy')),
   ctx.view.failed ? h('div', { class: 'send-error', role: 'alert', id: 'send-error' }, t('contact.failed')) : null,
+  revisedBox,
   h('p', { class: 'sr-only', role: 'status' }, sending ? t('contact.sending') : ''),
   h('div', { class: 'result-actions' },
     submitBtn,
@@ -119,6 +133,8 @@ export function renderConfirm(ctx) {
     h('div', { class: 'confirm-mark', 'aria-hidden': 'true' }, '✓'),
     h('h1', { id: 'q-title', tabindex: '-1' }, t('confirm.title')),
     gift ? h('p', { class: 'subtitle' }, t('gift.note')) : null,
+    ctx.getState().showRequestId && ctx.getState().requestId
+      ? h('p', { class: 'subtitle', id: 'request-id' }, t('confirm.requestId', { id: ctx.getState().requestId })) : null,
     h('div', { class: 'result-actions' },
       h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'home', onclick: () => ctx.goHome() }, t('confirm.home')),
       h('button', { type: 'button', class: 'btn btn-ghost btn-block', id: 'new-request', onclick: () => ctx.restart() }, t('confirm.new'))));
