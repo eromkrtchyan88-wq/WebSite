@@ -82,6 +82,7 @@ Everything is in `content/questions.json`:
 - **`screens`**: the screens in order. Each has an `id`, a `kind` and text keys:
   - `choice`: one answer. With `"auto": true` it moves on as soon as an option is tapped.
   - `multi`: several answers. An option with `"exclusive": true` (e.g. "Դեռ չգիտեմ") clears the others.
+    `"max": 2` allows at most two (the others are disabled once two are chosen).
   - `numberFlags`: number + buttons such as "Դեռ չգիտեմ" (screens 2 and 7).
   - `budget`, `location`, `counter` (− / +), `number`, `text`, `rooms`, `gate` (two big buttons).
   - `"optional": true` adds the "Բաց թողնել" button.
@@ -108,32 +109,41 @@ Run `npm test` afterwards: it reports any text that is missing in a language.
 
 ## 4. Change prices
 
-Open `js/pricing.js`:
+On the result page the visitor answers "Ի՞նչ է ՁԵԶ պետք։". Each package has a range; the points
+from the answers place the fee inside it. Open `js/pricing.js`:
 
 ```js
 export const PRICING = {
-  base: 5000,       // AMD/m² with no extras
-  perPoint: 1000,   // AMD/m² per point
-  items: [
+  items: [                                   // points
     { id: 'pool', points: 2, yes: ['outdoor', 'indoor'] },
     { id: 'terrace', points: 1, yes: ['yard', 'roof'] },
     { id: 'garage', points: 1, yes: ['one', 'two'] },
     { id: 'windows', points: 1, yes: ['yes'] }
   ],
-  …
+  packages: {                                // AMD/m²
+    concept:      { min: 3000, max: 5000 },
+    architecture: { min: 5000, max: 10000 },
+    full:         { min: 5000, max: 10000 },
+    supervision:  { min: 10000, max: 15000 },
+    unknown:      { min: 3000, max: 15000, range: true }
+  },
+  roundTo: 100
+};
 ```
 
-Fee = `base + perPoint × points`. Each item counts once, and only if the question was on the
-visitor's path (an answer left over from another building type does not count). If any of these
-was answered "Դեռ չգիտեմ", the result shows "սկսած … դրամ/մ²-ից". Parking does not change the fee.
+Fee = `min + (max − min) × points ÷ 5`, rounded to 100: 0 points gives `min`, all 5 give `max`.
+For example 2 points: concept 3 800, architectural design 7 000, full package with supervision
+12 000. Each item counts once, and only if the question was on the visitor's path. If one of them
+was answered "Դեռ չգիտեմ", the fee shows as "սկսած …". `range: true` ("Դեռ չգիտեմ" package) shows
+the whole range. Parking does not change the fee.
 
-`ranges` gives a building type a fixed range instead: `other: { min: 5000, max: 10000 }` shows
-"սկսած 5 000–10 000 դրամ/մ²" for Այլ, whatever the answers.
+The package names, their order and the extra lines under the price (`note`) are in
+`content/questions.json` → `result.packages`.
 
 If you change prices, also update:
 
-- the price checks in `tests/pricing.test.mjs` (they expect 5000…10000),
-- the allowed range in `apps-script/Code.gs` (`d.fee < 5000 || d.fee > 10000`), then redeploy the
+- the price checks in `tests/pricing.test.mjs`,
+- the allowed range in `apps-script/Code.gs` (`d.fee < 3000 || d.fee > 15000`), then redeploy the
   script as a new version (see its README).
 
 ## 5. Try it on your computer

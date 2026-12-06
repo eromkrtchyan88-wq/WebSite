@@ -123,6 +123,7 @@ export function isComplete(content, spec, answers) {
       return (spec.options || []).some((o) => o.value === value);
     case 'multi': {
       if (!Array.isArray(value) || value.length === 0) return false;
+      if (spec.max && value.length > spec.max) return false;
       const allowed = optionsFor(content, spec, answers).map((o) => o.value);
       return value.every((v) => allowed.includes(v));
     }

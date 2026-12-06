@@ -72,17 +72,39 @@ async function payment(H) {
 
 const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 
+// "Ի՞նչն է ամենակարևորը ՁԵԶ համար։": 1 or 2 answers, the rest disabled once 2 are chosen
+async function priorities(H, page) {
+  await H.expectScreen('priorities');
+  assert.ok(await H.btn(t('nav.next')).isDisabled());
+  await H.tap('q.priorities.light'); await H.tap('q.priorities.budget');
+  assert.ok(await page.locator('[data-opt="garden"]').isDisabled(), 'third choice disabled');
+  assert.ok(!(await page.locator('[data-opt="light"]').isDisabled()), 'a chosen one can be removed');
+  await H.next();
+}
+
+// Picks a package on the result page; its fee appears below the options.
+async function pickPackage(page, value) {
+  await page.click(`[data-package="${value}"]`);
+  await page.waitForSelector(`[data-package="${value}"][aria-pressed="true"]`);
+}
+
 // Checks the one number, and that the gift appears only for "house".
-async function checkResult(page, { fee, max, from = false, gift }) {
-  const h1 = await page.textContent('h1');
+async function checkResult(page, { fee, max, from = false, gift, pkg = 'architecture' }) {
+  assert.equal(await page.textContent('h1'), t('result.package.title'));
+  assert.ok(await page.locator('#send').isDisabled(), 'send needs a package');
+  assert.equal(await page.textContent('#fee-box'), t('result.package.hint'));
+  await pickPackage(page, pkg);
   const expected = max
-    ? t('result.feeRange').replace('{fee}', fmt(fee)).replace('{max}', fmt(max))
+    ? t('result.feeBetween').replace('{fee}', fmt(fee)).replace('{max}', fmt(max))
     : (from ? t('result.feeFrom') : t('result.fee')).replace('{fee}', fmt(fee));
-  assert.equal(h1, expected);
+  assert.equal(await page.textContent('#fee'), expected);
+  assert.ok(!(await page.locator('#send').isDisabled()));
   const body = await page.textContent('main');
   assert.equal(body.includes(t('result.giftTitle')), gift, 'gift block visibility');
   assert.equal(await page.locator('#gift-included').count(), gift ? 1 : 0);
+  assert.equal(await page.locator('#tariff-included').count(), gift ? 1 : 0);
   assert.equal(await page.locator('#design-included').count(), gift ? 0 : 1);
+  assert.equal(await page.locator('.accent-card').count(), 1);
   assert.ok(body.includes(t('q.payment.half.short')));
   // only one AMD/m² number on the page
   assert.equal((body.match(/դրամ\/մ²/g) || []).length, 1);
@@ -193,14 +215,15 @@ async function start(H, page, typeKey) {
 }
 
 async function checkResultSimple(page, fee) {
-  assert.equal(await page.textContent('h1'), t('result.fee').replace('{fee}', fmt(fee)));
+  assert.equal(await page.textContent('#fee'), t('result.fee').replace('{fee}', fmt(fee)));
 }
 
 const READY = {
   type: 'house', land: { value: 600, flag: null }, start: '6m', budget: { value: 60000000, currency: 'AMD', flag: null },
   landStage: 'own', location: { region: 'kotayk', community: 'Ծաղկաձոր' }, area: { value: 220, flag: null }, floors: 2,
   'rooms@house': { counts: { bedroom: 3 } }, 'typeA@house': 4, bathrooms: 2,
-  roof: 'flat', windows: 'yes', garage: 'one', pool: 'no', terrace: 'no', payment: 'half'
+  roof: 'flat', windows: 'yes', garage: 'one', pool: 'no', terrace: 'no', priorities: ['light'], payment: 'half',
+  package: 'architecture'
 };
 
 async function openResult(page, H, answers) {
@@ -256,7 +279,8 @@ const scenarios = [
     await H.back(); await H.expectScreen('result');
     await switchLang(page, 'EN');
     await H.expectScreen('result');
-    assert.equal(await page.textContent('h1'), en['result.fee'].replace('{fee}', '7\u00A0000'));
+    assert.equal(await page.textContent('h1'), en['result.package.title']);
+    assert.equal(await page.textContent('#fee'), en['result.fee'].replace('{fee}', '7\u00A0000'));
     assert.ok((await page.textContent('main')).includes(en['result.giftTitle']), 'gift line in EN');
     await page.click('#send'); await H.expectScreen('contact');
     await page.getByRole('button', { name: en['contact.method.email'], exact: true }).click();
@@ -273,6 +297,8 @@ const scenarios = [
     assert.equal(mail.subject, 'Նոր հայտ · Առանձնատուն · 7 000 դրամ/մ² · Էլ․ փոստ');
     assert.ok(mail.body.includes('Ինտերֆեյսի լեզու: РУ'));
     assert.ok(mail.body.includes('Շինարարության մեկնարկ: Առաջիկա 6 ամսում'), 'answers in Armenian');
+    assert.ok(mail.body.includes('Ինչ է պետք: Ճարտարապետական նախագիծ'));
+    assert.ok(mail.body.includes('Ամենակարևորը: Լույս և տեսարաններ'));
   }],
   ['contact: WhatsApp, phone validation, send, confirmation', async (H, page) => {
     await openResult(page, H, READY);
@@ -365,6 +391,7 @@ const scenarios = [
     await H.expectScreen('budget'); await H.type('#num', '60000000');
     assert.equal(await page.inputValue('#num'), '60 000 000');
     await H.next();
+    await priorities(H, page);
     await H.expectScreen('area');
     await H.type('#num', '220'); await H.next();
     await H.expectScreen('floors'); await H.next();
@@ -378,14 +405,19 @@ const scenarios = [
     await H.expectScreen('start'); await H.tap('common.dontKnow');
     await H.expectScreen('budget'); await H.tap('q.budget.undecided'); await H.next();
     await H.expectScreen('landStage'); await H.tap('q.landStage.searching');
+    await priorities(H, page);
     await H.expectScreen('area');
     assert.ok(!log.includes('location'));
-    // back goes to 5, not 6
+    // back goes to priorities, then 5, not 6
+    await H.back(); await H.expectScreen('priorities');
     await H.back(); await H.expectScreen('landStage');
     await H.tap('q.landStage.own');
     await H.expectScreen('location');
     assert.ok(await H.btn(t('nav.next')).isDisabled());
     await page.selectOption('#region', 'kotayk'); await H.type('#community', 'Ծաղկաձոր'); await H.next();
+    await H.expectScreen('priorities');
+    assert.equal(await page.locator('.option[aria-pressed="true"]').count(), 2, 'priorities kept');
+    await H.next();
     await H.expectScreen('area');
   }],
   ...Object.keys(typeSteps).map((type) => [`type "${type}": its own questions and fee`, async (H, page, log) => {
@@ -401,6 +433,7 @@ const scenarios = [
     await H.btn(t('currency.USD')).click(); await H.type('#num', '150000'); await H.next();
     await H.expectScreen('landStage'); await H.tap('q.landStage.chosen');
     await H.expectScreen('location'); await page.selectOption('#region', 'yerevan'); await H.next();
+    if (type !== 'other') await priorities(H, page);
     await H.expectScreen('area'); await H.tap('common.dontKnow'); await H.next();
     await H.expectScreen('floors');
     await H.btn(hy['a11y.increase'].replace('{item}', t('q.floors.title'))).click();
@@ -408,9 +441,10 @@ const scenarios = [
     await typeSteps[type](H, page, {});
     await commonTail(H, type);
     // windows yes (+1), garage (+1, Առանձնատուն only), pool no, terrace yard (+1, not Խանութ); Այլ: fixed range
-    const fees = { house: 8000, shop: 6000, office: 7000, bizcenter: 7000, hotel: 7000, restaurant: 7000 };
-    if (type === 'other') await checkResult(page, { fee: 5000, max: 10000, from: true, gift: false });
-    else await checkResult(page, { fee: fees[type], gift: type === 'house' });
+    // (architectural design package: 5 000 + 1 000 per point; Այլ has no priced questions)
+    const fees = { house: 8000, shop: 6000, office: 7000, bizcenter: 7000, hotel: 7000, restaurant: 7000, other: 5000 };
+    await checkResult(page, { fee: fees[type], gift: type === 'house' });
+    assert.equal(log.includes('priorities'), type !== 'other');
     assert.ok(!['prefs', 'cladding', 'style', 'colors', 'furniture'].some((s) => log.includes(s)), 'no preference questions');
   }]),
   ['skip optional screens 11–12; parking "no" skips the number of spaces', async (H, page, log) => {
@@ -418,6 +452,7 @@ const scenarios = [
     await H.expectScreen('land'); await H.tap('q.land.none'); await H.next();
     await H.expectScreen('start'); await H.tap('q.start.6to12m');
     await H.expectScreen('budget'); await H.tap('q.budget.undecided'); await H.next();
+    await priorities(H, page);
     await H.expectScreen('area'); await H.type('#num', '1500'); await H.next();
     await H.expectScreen('floors'); await H.next();
     await typeSteps.hotel(H, page, { skipOptional: true });
@@ -433,6 +468,7 @@ const scenarios = [
     await H.expectScreen('land'); await H.tap('q.land.none'); await H.next();
     await H.expectScreen('start'); await H.tap('q.start.6m');
     await H.expectScreen('budget'); await H.tap('q.budget.undecided'); await H.next();
+    await priorities(H, page);
     await H.expectScreen('area'); await H.tap('common.dontKnow'); await H.next();
     await H.expectScreen('floors'); await H.next();
     await H.expectScreen('rooms'); await H.next();
@@ -454,6 +490,7 @@ const scenarios = [
     await H.expectScreen('payment');
     await H.tap('q.payment.three'); await H.btn(t('q.payment.see')).click();
     await H.expectScreen('result');
+    assert.equal(await page.getAttribute('[data-package="architecture"]', 'aria-pressed'), 'true', 'package kept');
     assert.ok((await page.textContent('main')).includes(t('result.payment').replace('{payment}', t('q.payment.three'))));
     // restart asks first, cancel keeps everything
     await page.click('#restart');
@@ -473,8 +510,23 @@ const scenarios = [
     })));
     await page.reload();
     await H.expectScreen('result');
+    assert.ok(await page.locator('#send').isDisabled(), 'no package yet');
+    assert.equal(await page.locator('#fee').count(), 0, 'no price before a package is chosen');
     // windows +1, terrace +1; garage and pool are not asked for an office, so they do not count
+    await pickPackage(page, 'architecture');
     await checkResultSimple(page, 7000);
+    await pickPackage(page, 'concept');
+    await checkResultSimple(page, 3800);
+    await pickPackage(page, 'full');
+    await checkResultSimple(page, 7000);
+    assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
+    await pickPackage(page, 'supervision');
+    await checkResultSimple(page, 12000);
+    assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
+    await pickPackage(page, 'unknown');
+    assert.equal(await page.textContent('#fee'), t('result.feeBetween').replace('{fee}', fmt(3000)).replace('{max}', fmt(15000)));
+    assert.equal(await page.textContent('.fee-extra'), t('result.unknownNote'));
+    assert.equal(await page.locator('[data-package][aria-pressed="true"]').count(), 1);
     assert.equal(await page.locator('input').count(), 0, 'no input fields on the result screen');
     assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')), 'office gets no gift');
     await page.click('#design-included summary');

@@ -74,8 +74,8 @@ function validate_(d) {
   if (d.website) return 'honeypot filled';
   if (TYPES.indexOf(d.type) === -1) return 'type';
   if (LANGS.indexOf(d.lang) === -1) return 'lang';
-  if (typeof d.fee !== 'number' || d.fee % 1000 !== 0 || d.fee < 5000 || d.fee > 10000) return 'fee';
-  if (d.feeMax != null && (typeof d.feeMax !== 'number' || d.feeMax % 1000 !== 0 || d.feeMax <= d.fee || d.feeMax > 20000)) return 'feeMax';
+  if (typeof d.fee !== 'number' || d.fee % 100 !== 0 || d.fee < 3000 || d.fee > 15000) return 'fee';
+  if (d.feeMax != null && (typeof d.feeMax !== 'number' || d.feeMax % 100 !== 0 || d.feeMax <= d.fee || d.feeMax > 15000)) return 'feeMax';
   if (typeof d.startingFrom !== 'boolean') return 'startingFrom';
   if (!METHOD_LABELS[d.method]) return 'method';
   if (typeof d.contact !== 'string' || !d.contact.trim()) return 'contact';

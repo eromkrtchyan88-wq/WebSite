@@ -103,9 +103,9 @@ Subject: `Նոր հայտ · <type> · <fee> · <contact method>`, e.g.
 when a pricing question was answered "Դեռ չգիտեմ".
 
 Body, in this order: request number, date and time (Yerevan), interface language, source (UTM),
-device, building type, land area, construction start, budget, land stage, province and community,
+device, building type, land area, construction start, budget, land stage, province and community, priorities,
 building area, floors, rooms and spaces, type questions A and B, bathrooms, roof, windows, garage,
-pool, terrace, parking (and number of spaces), points and the fee shown,
+pool, terrace, parking (and number of spaces), chosen package, points and the fee shown,
 uncertain pricing fields, gift eligibility, payment preference, contact method and value.
 
 If the visitor chose email as the contact method, pressing **Reply** in Gmail replies to the visitor.

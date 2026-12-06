@@ -50,6 +50,8 @@ export function buildSummary(content, answers, hy, meta) {
     ? [hy('region.' + loc.region), (loc.community || '').trim()].filter(Boolean).join(', ')
     : NONE);
 
+  add('mail.priorities', visible('priorities') ? answerText(content, screen('priorities'), 'priorities', answers, hy) : SKIP);
+
   const area = answers.area || {};
   add('mail.area', area.flag ? hy('common.dontKnow') : area.value ? m2(area.value) : NONE);
 
@@ -86,10 +88,15 @@ export function buildSummary(content, answers, hy, meta) {
   }
   if (visible('parking')) add('mail.parkingSpaces', visible('parkingSpaces') ? answers.parkingSpaces : SKIP);
 
-  // fee
+  // package chosen on the result page and the fee shown for it
   const price = calculateFee(flow.activeAnswers(content, answers));
-  add('mail.fee', price.feeMax ? feeText(price, hy) : `${hy('mail.points').replace('{points}', price.points)} · ${feeText(price, hy)}`);
-  add('mail.uncertain', price.uncertain.length ? price.uncertain.map((id) => hy('mail.' + id)).join(', ') : NONE);
+  const pkg = content.result.packages.options.find((o) => o.value === answers.package);
+  add('mail.package', pkg ? hy(pkg.label) : NONE);
+  add('mail.fee', !price ? NONE
+    : price.feeMax ? feeText(price, hy)
+    : `${hy('mail.points').replace('{points}', price.points)} · ${feeText(price, hy)}`
+      + (pkg && pkg.note ? ` ${hy(pkg.note)}` : ''));
+  add('mail.uncertain', price && price.uncertain.length ? price.uncertain.map((id) => hy('mail.' + id)).join(', ') : NONE);
   add('mail.gift', hy(content.result.giftTypes.includes(answers.type) ? 'common.yes' : 'common.no'));
   add('mail.payment', optLabel(screen('payment'), answers.payment));
   add('mail.contact', `${hy('contact.method.' + meta.method)} · ${meta.contact}`);
@@ -138,7 +145,7 @@ function answerText(content, spec, key, answers, hy) {
 
 // The JSON body sent to Apps Script.
 export function buildPayload(content, answers, hy, meta) {
-  const price = calculateFee(flow.activeAnswers(content, answers));
+  const price = calculateFee(flow.activeAnswers(content, answers)) || { fee: null, feeMax: null, points: 0, startingFrom: false };
   const subjectType = answers.type === 'other'
     ? ((answers['type:text'] || '').trim() || hy('type.short.other')).slice(0, 60)
     : hy('type.short.' + answers.type);
@@ -147,6 +154,7 @@ export function buildPayload(content, answers, hy, meta) {
     lang: meta.lang,
     type: answers.type,
     subjectType,
+    package: answers.package || null,
     fee: price.fee,
     feeMax: price.feeMax,
     points: price.points,

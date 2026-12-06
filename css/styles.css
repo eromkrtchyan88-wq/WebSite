@@ -102,6 +102,7 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
   flex: none; width: 20px; height: 20px; border: 1.5px solid #a9aeb3; border-radius: 5px; position: relative;
 }
 .option-multi.is-selected .check { background: var(--accent); border-color: var(--accent); }
+.option:disabled { opacity: .45; cursor: default; }
 .option-multi.is-selected .check::after {
   content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
   border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
@@ -190,7 +191,7 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
 }
 
 /* ---------- result ---------- */
-.result .fee { font-size: 26px; line-height: 1.3; margin-bottom: 12px; }
+.result .fee { font-size: 26px; line-height: 1.3; margin-bottom: 12px; font-weight: 600; }
 .payment-line { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
 .inline-link {
   background: none; border: 0; padding: 4px 2px; margin: -4px 0; color: var(--accent); cursor: pointer;
@@ -214,6 +215,18 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
 .disclosure-body p { margin: 0 0 6px; }
 .disclosure-body ul { margin: 0; padding-left: 20px; }
 .disclosure-body li { margin: 4px 0; }
+/* result: price for the chosen package */
+.fee-box { margin-top: 20px; padding: 16px; border-radius: var(--radius); background: var(--accent-soft); }
+.result .fee-box .fee { margin: 0; }
+.fee-extra { margin: 8px 0 0; font-weight: 600; color: var(--accent); }
+.fee-note, .fee-hint { margin: 8px 0 0; color: var(--muted); }
+.fee-hint { margin: 0; }
+/* accent cards: gift block (Առանձնատուն) and "what is included" for the other types */
+.accent-card { background: var(--accent); border-color: var(--accent); color: #fff; }
+.accent-card .disclosure summary { color: #fff; }
+.accent-card.disclosure > summary { color: #fff; }
+.accent-card summary:focus-visible { outline-color: #fff; }
+.gift.accent-card + .disclosure { margin-top: 16px; }
 .result-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
 .confirm-box { width: 100%; margin-top: 12px; padding: 16px; background: var(--soft); border-radius: var(--radius); text-align: center; }
 .confirm-box p { margin: 0 0 12px; }

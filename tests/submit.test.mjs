@@ -13,11 +13,11 @@ const hy = (k) => { if (!(k in dict)) throw new Error('missing hy key ' + k); re
 const houseAnswers = {
   type: 'house', land: { value: 600, flag: null }, start: '6m',
   budget: { value: 60000000, currency: 'AMD', flag: null }, landStage: 'own',
-  location: { region: 'kotayk', community: 'Ծաղկաձոր' }, area: { value: 220, flag: null }, floors: 2,
+  location: { region: 'kotayk', community: 'Ծաղկաձոր' }, priorities: ['light', 'budget'], area: { value: 220, flag: null }, floors: 2,
   'rooms@house': { counts: { bedroom: 3, livingRoom: 1, kitchen: 1 }, custom: [{ name: 'Սաունա', qty: 1 }] },
   'typeA@house': 4, bathrooms: 2,
   roof: 'flat', windows: 'yes', garage: 'one', pool: 'unknown', terrace: 'roof',
-  payment: 'half', contact: { method: 'whatsapp', code: '+374', phone: '77 123456' }
+  package: 'architecture', payment: 'half', contact: { method: 'whatsapp', code: '+374', phone: '77 123456' }
 };
 const meta = { lang: 'ru', utm: { utm_source: 'instagram', utm_campaign: 'dec', utm_content: 'post1' }, device: 'mobile', method: 'whatsapp', contact: '+374 77123456' };
 
@@ -46,8 +46,8 @@ test('summary follows spec section 4 order, in Armenian', () => {
   const labels = rows.map((r) => r[0]);
   assert.deepEqual(labels, [
     'mail.lang', 'mail.source', 'mail.device', 'mail.type', 'mail.land', 'mail.start', 'mail.budget', 'mail.landStage',
-    'mail.location', 'mail.area', 'mail.floors', 'mail.rooms', 'mail.typeA', 'mail.typeB', 'mail.bathrooms', 'mail.roof',
-    'mail.windows', 'mail.garage', 'mail.pool', 'mail.terrace', 'mail.parking', 'mail.fee', 'mail.uncertain', 'mail.gift', 'mail.payment', 'mail.contact'
+    'mail.location', 'mail.priorities', 'mail.area', 'mail.floors', 'mail.rooms', 'mail.typeA', 'mail.typeB', 'mail.bathrooms', 'mail.roof',
+    'mail.windows', 'mail.garage', 'mail.pool', 'mail.terrace', 'mail.parking', 'mail.package', 'mail.fee', 'mail.uncertain', 'mail.gift', 'mail.payment', 'mail.contact'
   ].map(hy));
   const v = Object.fromEntries(rows);
   assert.equal(v[hy('mail.lang')], 'РУ');
@@ -57,6 +57,8 @@ test('summary follows spec section 4 order, in Armenian', () => {
   assert.equal(v[hy('mail.land')], '600 մ²');
   assert.equal(v[hy('mail.budget')], '60 000 000 դրամ (AMD)');
   assert.equal(v[hy('mail.location')], 'Կոտայքի մարզ, Ծաղկաձոր');
+  assert.equal(v[hy('mail.priorities')], 'Լույս և տեսարաններ, Բյուջեի խնայողություն');
+  assert.equal(v[hy('mail.package')], 'Ճարտարապետական նախագիծ');
   assert.equal(v[hy('mail.rooms')], 'Բնակելի: Ննջասենյակ × 3, Հյուրասենյակ × 1\nՕժանդակ: Խոհանոց × 1\nԱյլ տարածքներ: Սաունա × 1');
   assert.equal(v[hy('mail.typeA')], 'Քանի՞ մարդ է մշտապես ապրելու տանը։ — 4');
   assert.equal(v[hy('mail.typeB')], 'բաց թողնված', 'Առանձնատուն has no question 11');
@@ -74,7 +76,7 @@ test('no land, hotel: correct "skipped" values, parking and no gift', () => {
     area: { value: null, flag: 'unknown' }, floors: 3,
     'rooms@hotel': { counts: { double: 20 } }, 'typeA@hotel': 40, 'typeB@hotel': ['spa', 'other'], 'typeB@hotel:text': 'լողավազան',
     bathrooms: '__skipped', roof: 'unknown', windows: 'no', garage: 'one', pool: 'no', terrace: 'no',
-    parking: 'underground', parkingSpaces: 30, payment: 'three'
+    parking: 'underground', parkingSpaces: 30, package: 'supervision', payment: 'three'
   };
   const v = Object.fromEntries(buildSummary(content, a, hy, { ...meta, utm: {}, method: 'email', contact: 'a@b.am', device: 'desktop' }));
   assert.equal(v[hy('mail.source')], '—');
@@ -89,7 +91,9 @@ test('no land, hotel: correct "skipped" values, parking and no gift', () => {
   assert.equal(v[hy('mail.parking')], 'Այո, ստորգետնյա');
   assert.equal(v[hy('mail.parkingSpaces')], '30');
   assert.equal(v[hy('mail.gift')], 'Ոչ');
-  assert.equal(v[hy('mail.fee')], '0 միավոր · 5 000 դրամ/մ²');
+  assert.equal(v[hy('mail.priorities')], '—', 'no answer given');
+  assert.equal(v[hy('mail.package')], 'Ամբողջական փաթեթ և հսկողություն շինարարության ընթացքում');
+  assert.equal(v[hy('mail.fee')], '0 միավոր · 10 000 դրամ/մ² + կից մասնագետների գնառաջարկ (կոնստրուկտոր, ինժեներ)');
   assert.equal(v[hy('mail.uncertain')], '—');
   assert.equal(v[hy('mail.contact')], 'Էլ․ փոստ · a@b.am');
 });
@@ -101,24 +105,29 @@ test('payload carries type short name, fee and UTM', () => {
   assert.equal(p.startingFrom, true);
   assert.equal(p.gift, true);
   assert.deepEqual(p.utm, meta.utm);
-  const other = buildPayload(content, { ...houseAnswers, type: 'other', 'type:text': ' Ավտոլվացում ' }, hy, meta);
+  assert.equal(p.package, 'architecture');
+  assert.equal(p.feeMax, null);
+  const other = buildPayload(content, { ...houseAnswers, type: 'other', 'type:text': ' Ավտոլվացում ', package: 'unknown' }, hy, meta);
   assert.equal(other.subjectType, 'Ավտոլվացում');
   assert.equal(other.gift, false);
-  assert.equal(other.fee, 5000);
-  assert.equal(other.feeMax, 10000);
-  assert.equal(other.startingFrom, true);
+  assert.deepEqual([other.package, other.fee, other.feeMax, other.startingFrom], ['unknown', 3000, 15000, false]);
   const otherRows = Object.fromEntries(other.summary);
-  assert.equal(otherRows[hy('mail.fee')], 'սկսած 5 000–10 000 դրամ/մ²');
+  assert.equal(otherRows[hy('mail.package')], 'Դեռ չգիտեմ');
+  assert.equal(otherRows[hy('mail.fee')], '3 000–15 000 դրամ/մ²');
   assert.equal(otherRows[hy('mail.rooms')], 'բաց թողնված');
-  assert.equal(p.feeMax, null);
+  assert.equal(otherRows[hy('mail.priorities')], 'բաց թողնված', 'Այլ has no priorities question');
+  const concept = buildPayload(content, { ...houseAnswers, package: 'concept' }, hy, meta);
+  assert.equal(concept.fee, 4200, 'concept: 3 000 + 3 points × 400');
 });
 
-test('Code.gs: fee range in the subject', () => {
+test('Code.gs: fee range in the subject; fee limits 3 000–15 000', () => {
   const gs = loadCodeGs({ mails: [], sheetRows: [], log: [] });
-  const p = buildPayload(content, { ...houseAnswers, type: 'other', 'type:text': 'Ավտոլվացում' }, hy, meta);
-  assert.equal(gs.buildSubject_(p), 'Նոր հայտ · Ավտոլվացում · սկսած 5 000–10 000 դրամ/մ² · WhatsApp');
+  const p = buildPayload(content, { ...houseAnswers, type: 'other', 'type:text': 'Ավտոլվացում', package: 'unknown' }, hy, meta);
+  assert.equal(gs.buildSubject_(p), 'Նոր հայտ · Ավտոլվացում · 3 000–15 000 դրամ/մ² · WhatsApp');
   assert.equal(gs.validate_(p), '');
-  assert.equal(gs.validate_({ ...p, feeMax: 4000 }), 'feeMax');
+  assert.equal(gs.validate_({ ...p, feeMax: 2000 }), 'feeMax');
+  assert.equal(gs.validate_({ ...p, fee: 2900, feeMax: null }), 'fee');
+  assert.equal(gs.validate_({ ...p, fee: 4200, feeMax: null }), '');
 });
 
 test('Code.gs: valid request sends one email with the spec subject and appends a row', () => {
@@ -167,7 +176,7 @@ test('Code.gs: rejects honeypot, bad fields and broken JSON with {"ok": false} a
   const bad = [
     { ...good, website: 'http://spam' },
     { ...good, type: 'castle' },
-    { ...good, fee: 12000 },
+    { ...good, fee: 16000 },
     { ...good, method: 'fax' },
     { ...good, contact: '' },
     { ...good, method: 'email', contact: 'not-an-email' },

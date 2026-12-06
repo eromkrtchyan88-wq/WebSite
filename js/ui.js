@@ -118,10 +118,13 @@ const bodies = {
     const options = optionsFor(ctx.content, spec, ctx.answers);
     const current = () => (Array.isArray(ctx.answers[key]) ? ctx.answers[key] : []);
     const group = h('div', { class: 'options', role: 'group', 'aria-labelledby': 'q-title' });
+    // with "max", the options not chosen are disabled once the limit is reached
+    const full = !!spec.max && current().length >= spec.max;
     for (const opt of options) {
       const selected = current().includes(opt.value);
       const btn = h('button', {
         type: 'button', class: 'option option-multi' + (selected ? ' is-selected' : ''), 'aria-pressed': String(selected),
+        disabled: full && !selected,
         onclick: () => {
           let list = current().filter((v) => options.some((o) => o.value === v));
           if (list.includes(opt.value)) list = list.filter((v) => v !== opt.value);
@@ -144,7 +147,7 @@ const bodies = {
         group.append(h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'opt-text' }, ctx.t(opt.text.label)), input));
       }
     }
-    return h('div', null, h('p', { class: 'hint' }, ctx.t('common.multiHint')), group);
+    return h('div', null, spec.max ? null : h('p', { class: 'hint' }, ctx.t('common.multiHint')), group);
   },
 
   numberFlags(ctx, spec) {

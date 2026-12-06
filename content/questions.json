@@ -151,6 +151,42 @@
       }
     },
     {
+      "id": "priorities",
+      "kind": "multi",
+      "max": 2,
+      "title": "q.priorities.title",
+      "showIf": {
+        "path": "type",
+        "ne": "other"
+      },
+      "options": [
+        {
+          "value": "light",
+          "label": "q.priorities.light"
+        },
+        {
+          "value": "warmth",
+          "label": "q.priorities.warmth"
+        },
+        {
+          "value": "layout",
+          "label": "q.priorities.layout"
+        },
+        {
+          "value": "modern",
+          "label": "q.priorities.modern"
+        },
+        {
+          "value": "garden",
+          "label": "q.priorities.garden"
+        },
+        {
+          "value": "budget",
+          "label": "q.priorities.budget"
+        }
+      ]
+    },
+    {
       "id": "area",
       "n": 7,
       "kind": "numberFlags",
@@ -432,6 +468,35 @@
     }
   ],
   "result": {
+    "packages": {
+      "title": "result.package.title",
+      "hint": "result.package.hint",
+      "options": [
+        {
+          "value": "concept",
+          "label": "package.concept"
+        },
+        {
+          "value": "architecture",
+          "label": "package.architecture"
+        },
+        {
+          "value": "full",
+          "label": "package.full",
+          "note": "result.extraSpecialists"
+        },
+        {
+          "value": "supervision",
+          "label": "package.supervision",
+          "note": "result.extraSpecialists"
+        },
+        {
+          "value": "unknown",
+          "label": "common.dontKnow",
+          "note": "result.unknownNote"
+        }
+      ]
+    },
     "giftTypes": [
       "house"
     ],
@@ -449,6 +514,8 @@
     },
     "designIncluded": {
       "items": [
+        "design.item.fullDrawings",
+        "design.item.constructionDrawings",
         "design.item.survey",
         "design.item.apz",
         "design.item.permit",

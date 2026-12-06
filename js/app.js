@@ -63,6 +63,9 @@ function render(opts = {}) {
   let main;
   if (state.screen === flow.RESULT) {
     main = renderResult(makeCtx(null));
+  } else if (state.screen === 'contact' && !state.answers.package) {
+    // the result page needs a package choice before the request can be sent
+    state.screen = flow.RESULT; save(); return render();
   } else if (state.screen === 'contact') {
     main = renderContact(makeCtx(null));
   } else if (state.screen === 'confirm') {

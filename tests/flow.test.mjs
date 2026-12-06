@@ -55,10 +55,29 @@ test('payment follows the last question; back from the result goes to payment', 
   assert.equal(flow.nextScreenId(content, 'payment', a), flow.RESULT);
 });
 
-test('back from 7 goes to 4 when there is no land', () => {
-  const a = { type: 'house', land: { flag: 'none' } };
-  assert.equal(flow.prevScreenId(content, 'area', a), 'budget');
-  assert.equal(flow.nextScreenId(content, 'budget', a), 'area');
+test('priorities come right after 6, or after 4 when there is no land; not for Այլ', () => {
+  assert.equal(flow.nextScreenId(content, 'location', { type: 'house' }), 'priorities');
+  assert.equal(flow.nextScreenId(content, 'priorities', { type: 'house' }), 'area');
+  const noLand = { type: 'shop', land: { flag: 'none' } };
+  assert.equal(flow.nextScreenId(content, 'budget', noLand), 'priorities');
+  assert.equal(flow.prevScreenId(content, 'area', noLand), 'priorities');
+  assert.equal(flow.prevScreenId(content, 'priorities', noLand), 'budget');
+  const searching = { type: 'hotel', landStage: 'searching' };
+  assert.equal(flow.nextScreenId(content, 'landStage', searching), 'priorities');
+  for (const type of ['house', 'shop', 'office', 'bizcenter', 'hotel', 'restaurant']) assert.ok(ids({ type }).includes('priorities'), type);
+  assert.ok(!ids({ type: 'other' }).includes('priorities'));
+  assert.equal(flow.nextScreenId(content, 'location', { type: 'other' }), 'area');
+});
+
+test('priorities: 1 or 2 answers', () => {
+  const s = flow.findScreen(content, 'priorities');
+  assert.equal(s.max, 2);
+  assert.deepEqual(s.options.map((o) => o.value), ['light', 'warmth', 'layout', 'modern', 'garden', 'budget']);
+  assert.ok(!flow.isComplete(content, s, {}));
+  assert.ok(!flow.isComplete(content, s, { priorities: [] }));
+  assert.ok(flow.isComplete(content, s, { priorities: ['light'] }));
+  assert.ok(flow.isComplete(content, s, { priorities: ['light', 'budget'] }));
+  assert.ok(!flow.isComplete(content, s, { priorities: ['light', 'budget', 'garden'] }));
 });
 
 test('summer house is no longer offered', () => {

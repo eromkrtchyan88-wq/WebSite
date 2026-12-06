@@ -234,7 +234,11 @@ and are not listed here.
 | `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր։ | Концепция дизайн-проекта — в подарок. | Design-project concept as a gift. |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
-| `result.feeRange` | Նախագծման նախնական սակագին՝ սկսած {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: от {fee} до {max} драмов/м² | Preliminary design rate: from {fee} to {max} AMD/m² |
+| `result.feeBetween` | Նախագծման նախնական սակագին՝ {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: {fee}–{max} драмов/м² | Preliminary design rate: {fee}–{max} AMD/m² |
+| `result.package.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
+| `result.package.hint` | Ընտրեք տարբերակ՝ սակագինը տեսնելու համար։ | Выберите вариант, чтобы увидеть тариф. | Choose an option to see the rate. |
+| `result.extraSpecialists` | + կից մասնագետների գնառաջարկ (կոնստրուկտոր, ինժեներ) | + предложение смежных специалистов (конструктор, инженер) | + a quote from the related specialists (structural engineer, engineer) |
+| `result.unknownNote` | Կճշգրտվի խորհրդատվության ժամանակ։ | Уточним во время консультации. | We will clarify it during the consultation. |
 | `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
 | `result.payment` | Վճարման նախընտրություն՝ {payment} | Предпочтение по оплате: {payment} | Payment preference: {payment} |
@@ -250,6 +254,9 @@ and are not listed here.
 | `gift.item.furnitureList` | գնվող և պատվերով պատրաստվող կահույքի ցանկ | список покупной мебели и мебели на заказ | list of bought and custom-made furniture |
 | `gift.item.lighting` | լուսատուների տեղադրման գծագիր | чертёж расстановки светильников | lighting layout drawing |
 | `result.designIncluded` | Ի՞նչ է ներառված նախագծման մեջ | Что входит в проектирование? | What does the design include? |
+| `result.tariffIncluded` | Ի՞նչ է ներառում սակագինը | Что входит в тариф | What the rate includes |
+| `design.item.fullDrawings` | Ամբողջական ճարտարապետական գծագրերի տրամադրում | Полный комплект архитектурных чертежей | Complete architectural drawings |
+| `design.item.constructionDrawings` | Շինարարական գծագրերի տրամադրում | Строительные чертежи | Construction drawings |
 | `design.item.survey` | Տարածքի ուսումնասիրություն | Изучение участка | Site survey |
 | `design.item.apz` | ՃՀԱ (АПЗ) Տրամադրում | Получение АПЗ (архитектурно-планировочного задания) | Obtaining the architectural planning assignment (APZ) |
 | `design.item.permit` | Շին Թույլտվության փաստաթղթերի կազմում | Подготовка документов для разрешения на строительство | Preparing the building-permit documents |
@@ -297,7 +304,18 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
+| `q.priorities.title` | Ի՞նչն է ամենակարևորը ՁԵԶ համար։ (առավելագույնը 2) | Что для вас важнее всего? (не более 2) | What matters most to you? (up to 2) |
+| `q.priorities.light` | Լույս և տեսարաններ | Свет и виды | Light and views |
+| `q.priorities.warmth` | Ջերմություն և բնական նյութեր | Тепло и натуральные материалы | Warmth and natural materials |
+| `q.priorities.layout` | Հարմար ֆունկցիոնալ պլանավորում | Удобная функциональная планировка | A convenient, functional layout |
+| `q.priorities.modern` | Ժամանակակից, մաքուր արտաքին տեսք | Современный, чистый внешний вид | A modern, clean exterior |
+| `q.priorities.garden` | Կապ բակի և այգու հետ | Связь с двором и садом | Connection to the yard and garden |
+| `q.priorities.budget` | Բյուջեի խնայողություն | Экономия бюджета | Saving on the budget |
 | `q.parking.title` | Ավտոկայանատեղի նախատեսո՞ւմ եք։ | Планируете ли вы парковку? | Are you planning parking? |
 | `q.parking.underground` | Այո, ստորգետնյա | Да, подземную | Yes, underground |
 | `q.parking.surface` | Այո, վերգետնյա | Да, наземную | Yes, above ground |
 | `q.parkingSpaces.title` | Մոտավորապես քանի՞ ավտոմեքենայի տեղ։ | Примерно на сколько машиномест? | Roughly how many car spaces? |
+| `package.concept` | Միայն կոնցեպտ և 3D վիզուալիզացիա | Только концепция и 3D-визуализация | Concept and 3D visualization only |
+| `package.architecture` | Ճարտարապետական նախագիծ | Архитектурный проект | Architectural design |
+| `package.full` | Ամբողջական փաթեթ՝ ճարտարապետություն, կոնստրուկցիա, ինժեներական ցանցեր | Полный пакет: архитектура, конструкции, инженерные сети | Full package: architecture, structure, engineering networks |
+| `package.supervision` | Ամբողջական փաթեթ և հսկողություն շինարարության ընթացքում | Полный пакет и надзор во время строительства | Full package and supervision during construction |
