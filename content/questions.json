@@ -673,10 +673,6 @@
             "label": "t.hotel.b.conference"
           },
           {
-            "value": "parking",
-            "label": "t.hotel.b.parking"
-          },
-          {
             "value": "other",
             "label": "t.hotel.b.other",
             "text": {

@@ -181,7 +181,6 @@ and are not listed here.
 | `t.hotel.b.restaurant` | Ռեստորան | Ресторан | Restaurant |
 | `t.hotel.b.spa` | Սպա | Спа | Spa |
 | `t.hotel.b.conference` | Խորհրդակցությունների սրահ | Конференц-зал | Conference room |
-| `t.hotel.b.parking` | Կայանատեղի | Парковка | Parking |
 | `t.hotel.b.other` | Այլ | Другое | Other |
 | `t.hotel.b.otherLabel` | Գրեք ծառայությունը | Укажите услугу | Enter the service |
 | `t.restaurant.a` | Քանի՞ նստատեղ եք նախատեսում։ | Сколько посадочных мест вы планируете? | How many seats are you planning? |
