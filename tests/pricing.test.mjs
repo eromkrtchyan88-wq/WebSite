@@ -69,3 +69,9 @@ test('unanswered pricing questions count as no', () => {
   assert.equal(calculateFee({}).fee, 5000);
   assert.equal(calculateFee({}).startingFrom, false);
 });
+
+test('Այլ: fixed range 5000–10000, whatever the answers', () => {
+  const r = calculateFee({ type: 'other', pool: 'outdoor', windows: 'yes' });
+  assert.deepEqual([r.fee, r.feeMax, r.startingFrom, r.points], [5000, 10000, true, 0]);
+  assert.equal(calculateFee({ type: 'house' }).feeMax, null);
+});

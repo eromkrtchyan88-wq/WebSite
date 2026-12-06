@@ -56,46 +56,49 @@ export function buildSummary(content, answers, hy, meta) {
   add('mail.floors', typeof answers.floors === 'number' ? answers.floors : NONE);
 
   // rooms, by group
-  const typeDef = content.types[answers.type] || { rooms: { groups: [] } };
+  const typeDef = content.types[answers.type] || {};
+  const groups = (typeDef.rooms && typeDef.rooms.groups) || [];
   const r = answers[`rooms@${answers.type}`] || {};
   const counts = r.counts || {};
   const lines = [];
-  for (const g of typeDef.rooms.groups) {
+  for (const g of groups) {
     const items = g.items.filter((id) => counts[id] > 0).map((id) => `${hy('room.' + id)} × ${counts[id]}`);
     if (items.length) lines.push(`${hy(g.label)}: ${items.join(', ')}`);
   }
   const custom = (r.custom || []).filter((c) => c.qty > 0).map((c) => `${c.name} × ${c.qty}`);
   if (custom.length) lines.push(`${hy('rooms.group.custom')}: ${custom.join(', ')}`);
-  add('mail.rooms', lines.length ? lines.join('\n') : NONE);
+  add('mail.rooms', !visible('rooms') ? SKIP : lines.length ? lines.join('\n') : NONE);
 
   // type-specific questions A and B
   for (const id of ['typeA', 'typeB']) {
     const spec = flow.resolveScreen(content, screen(id), answers);
-    if (!spec) { add('mail.' + id, NONE); continue; }
+    if (!spec) { add('mail.' + id, SKIP); continue; }
     const key = flow.answerKey(spec, answers);
     add('mail.' + id, `${hy(spec.title)} — ${answerText(content, spec, key, answers, hy)}`);
   }
 
   const bath = answers.bathrooms;
-  add('mail.bathrooms', bath === flow.SKIPPED ? SKIP : typeof bath === 'number' ? bath : NONE);
+  add('mail.bathrooms', !visible('bathrooms') || bath === flow.SKIPPED ? SKIP : typeof bath === 'number' ? bath : NONE);
 
-  for (const id of ['roof', 'windows', 'garage', 'pool', 'terrace']) add('mail.' + id, optLabel(screen(id), answers[id]));
-
-  for (const id of ['cladding', 'style', 'colors', 'furniture']) {
-    if (!visible(id)) { add('mail.' + id, SKIP); continue; }
-    const spec = screen(id);
-    add('mail.' + id, answerText(content, spec, id, answers, hy));
+  // questions some building types do not have are written as "skipped"
+  for (const id of ['roof', 'windows', 'garage', 'pool', 'terrace', 'parking']) {
+    add('mail.' + id, visible(id) ? optLabel(screen(id), answers[id]) : SKIP);
   }
+  if (visible('parking')) add('mail.parkingSpaces', visible('parkingSpaces') ? answers.parkingSpaces : SKIP);
 
   // fee
-  const price = calculateFee(answers);
-  const shown = price.startingFrom ? hy('mail.feeFrom').replace('{fee}', fee(price.fee)) : hy('mail.feeValue').replace('{fee}', fee(price.fee));
-  add('mail.fee', `${hy('mail.points').replace('{points}', price.points)} · ${shown}`);
+  const price = calculateFee(flow.activeAnswers(content, answers));
+  add('mail.fee', price.feeMax ? feeText(price, hy) : `${hy('mail.points').replace('{points}', price.points)} · ${feeText(price, hy)}`);
   add('mail.uncertain', price.uncertain.length ? price.uncertain.map((id) => hy('mail.' + id)).join(', ') : NONE);
   add('mail.gift', hy(content.result.giftTypes.includes(answers.type) ? 'common.yes' : 'common.no'));
   add('mail.payment', optLabel(screen('payment'), answers.payment));
   add('mail.contact', `${hy('contact.method.' + meta.method)} · ${meta.contact}`);
   return rows;
+}
+
+function feeText(price, hy) {
+  if (price.feeMax) return hy('mail.feeRange').replace('{fee}', fee(price.fee)).replace('{max}', fee(price.feeMax));
+  return hy(price.startingFrom ? 'mail.feeFrom' : 'mail.feeValue').replace('{fee}', fee(price.fee));
 }
 
 function optLabelFlag(spec, flag, hy) {
@@ -135,7 +138,7 @@ function answerText(content, spec, key, answers, hy) {
 
 // The JSON body sent to Apps Script.
 export function buildPayload(content, answers, hy, meta) {
-  const price = calculateFee(answers);
+  const price = calculateFee(flow.activeAnswers(content, answers));
   const subjectType = answers.type === 'other'
     ? ((answers['type:text'] || '').trim() || hy('type.short.other')).slice(0, 60)
     : hy('type.short.' + answers.type);
@@ -145,6 +148,7 @@ export function buildPayload(content, answers, hy, meta) {
     type: answers.type,
     subjectType,
     fee: price.fee,
+    feeMax: price.feeMax,
     points: price.points,
     startingFrom: price.startingFrom,
     gift: content.result.giftTypes.includes(answers.type),

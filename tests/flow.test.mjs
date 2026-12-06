@@ -8,11 +8,16 @@ const content = JSON.parse(readFileSync(new URL('../content/questions.json', imp
 const ids = (answers) => flow.path(content, answers).filter((id) => id !== flow.RESULT);
 const num = (answers) => ids(answers).map((id) => flow.findScreen(content, id).n).filter(Boolean);
 
-const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+// Screen numbers (n) are those of spec section 2; 15 is the garage, or the parking question for
+// office, business centre, hotel, restaurant and other. Preferences 18–21 were removed.
+const HOUSE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 22];
 
-test('default path shows every screen 1–22 plus the preferences gate', () => {
-  assert.deepEqual(num({ type: 'house' }), ALL);
-  assert.ok(ids({ type: 'house' }).includes('prefs'));
+test('Առանձնատուն path: no first-floor bedroom question (11), no preferences', () => {
+  assert.deepEqual(num({ type: 'house' }), HOUSE);
+  for (const id of ['typeB', 'prefs', 'cladding', 'style', 'colors', 'furniture', 'parking']) {
+    assert.ok(!ids({ type: 'house' }).includes(id), id);
+  }
+  assert.ok(ids({ type: 'house' }).includes('garage'));
 });
 
 test('no land plot skips 5 and 6: 1 → 2 → 3 → 4 → 7', () => {
@@ -29,7 +34,7 @@ test('stale land stage answer does not bring 6 back when there is no land', () =
 
 test('"I don\'t know" land area keeps the normal path', () => {
   const a = { type: 'house', land: { value: null, flag: 'unknown' } };
-  assert.deepEqual(num(a), ALL);
+  assert.deepEqual(num(a), HOUSE);
 });
 
 test('still searching for land skips 6', () => {
@@ -43,11 +48,10 @@ test('own / chosen land shows 6', () => {
   }
 });
 
-test('skipping preferences removes 18–21', () => {
-  const a = { type: 'house', prefs: 'skip' };
-  assert.deepEqual(num(a), ALL.filter((n) => n < 18 || n === 22));
-  assert.equal(flow.nextScreenId(content, 'prefs', a), 'payment');
-  assert.equal(flow.prevScreenId(content, 'payment', a), 'prefs');
+test('payment follows the last question; back from the result goes to payment', () => {
+  const a = { type: 'house' };
+  assert.equal(flow.nextScreenId(content, 'terrace', a), 'payment');
+  assert.equal(flow.prevScreenId(content, 'payment', a), 'terrace');
   assert.equal(flow.nextScreenId(content, 'payment', a), flow.RESULT);
 });
 
@@ -57,16 +61,49 @@ test('back from 7 goes to 4 when there is no land', () => {
   assert.equal(flow.nextScreenId(content, 'budget', a), 'area');
 });
 
-test('every building type has screens 9, 10, 11', () => {
+test('summer house is no longer offered', () => {
+  const values = flow.findScreen(content, 'type').options.map((o) => o.value);
+  assert.deepEqual(values, ['house', 'shop', 'office', 'bizcenter', 'hotel', 'restaurant', 'other']);
+  assert.equal(flow.findScreen(content, 'type').options[0].accent, true);
+});
+
+test('which optional questions each building type gets', () => {
+  const expect = {
+    house:      ['garage', 'pool', 'terrace'],
+    shop:       [],
+    office:     ['terrace', 'parking'],
+    bizcenter:  ['terrace', 'parking'],
+    hotel:      ['pool', 'terrace', 'parking'],
+    restaurant: ['terrace', 'parking'],
+    other:      ['parking']
+  };
+  for (const [type, want] of Object.entries(expect)) {
+    const got = ids({ type }).filter((id) => ['garage', 'pool', 'terrace', 'parking'].includes(id));
+    assert.deepEqual(got, want, type);
+  }
+});
+
+test('Այլ: only type, land, start, budget, land stage, location, area, floors, people, parking, payment', () => {
+  assert.deepEqual(ids({ type: 'other' }),
+    ['type', 'land', 'start', 'budget', 'landStage', 'location', 'area', 'floors', 'typeB', 'parking', 'payment']);
+});
+
+test('parking spaces are asked only after a yes', () => {
+  for (const [v, shown] of [['underground', true], ['surface', true], ['no', false], ['unknown', false]]) {
+    assert.equal(ids({ type: 'office', parking: v }).includes('parkingSpaces'), shown, v);
+  }
+  assert.ok(!flow.isComplete(content, flow.findScreen(content, 'parkingSpaces'), {}));
+  assert.ok(flow.isComplete(content, flow.findScreen(content, 'parkingSpaces'), { parkingSpaces: 20 }));
+});
+
+test('type-dependent screens 9, 10, 11', () => {
   const expected = {
-    house: ['counter', 'choice'],
-    summer: ['multi', 'counter'],
+    house: ['counter', null],
     shop: ['text', 'choice'],
     office: ['number', 'choice'],
     bizcenter: ['number', 'multi'],
     hotel: ['number', 'multi'],
-    restaurant: ['number', 'choice'],
-    other: ['text', 'number']
+    restaurant: ['number', 'choice']
   };
   for (const [type, [a, b]] of Object.entries(expected)) {
     const answers = { type };
@@ -75,22 +112,25 @@ test('every building type has screens 9, 10, 11', () => {
     const tb = flow.resolveScreen(content, flow.findScreen(content, 'typeB'), answers);
     assert.equal(rooms.kind, 'rooms', type);
     assert.equal(ta.kind, a, type);
-    assert.equal(tb.kind, b, type);
-    assert.equal(tb.optional, true, type + ' B is optional');
     assert.equal(flow.answerKey(ta, answers), 'typeA@' + type);
+    if (b) { assert.equal(tb.kind, b, type); assert.equal(tb.optional, true, type + ' B is optional'); }
+    else assert.equal(tb, null, type + ' has no B');
   }
-  const other = flow.resolveScreen(content, flow.findScreen(content, 'rooms'), { type: 'other' });
-  assert.deepEqual(other.groups, []);
 });
 
 test('screens 11 and 12 can be skipped', () => {
-  const a = { type: 'house', 'typeB@house': flow.SKIPPED, bathrooms: flow.SKIPPED };
+  const a = { type: 'shop', 'typeB@shop': flow.SKIPPED, bathrooms: flow.SKIPPED };
   const tb = flow.resolveScreen(content, flow.findScreen(content, 'typeB'), a);
   assert.ok(flow.isComplete(content, tb, a));
   assert.ok(flow.isComplete(content, flow.findScreen(content, 'bathrooms'), a));
   // screen 10 is not optional
   const ta = flow.resolveScreen(content, flow.findScreen(content, 'typeA'), { type: 'shop' });
   assert.ok(!ta.optional);
+});
+
+test('answers of questions not on the path are dropped', () => {
+  const a = flow.activeAnswers(content, { type: 'shop', pool: 'indoor', garage: 'one', terrace: 'yard', windows: 'yes' });
+  assert.deepEqual([a.pool, a.garage, a.terrace, a.windows], [undefined, undefined, undefined, 'yes']);
 });
 
 test('"Այլ" on screen 1 needs the typed building type', () => {

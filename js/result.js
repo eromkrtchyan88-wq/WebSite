@@ -1,6 +1,7 @@
 // Result screen: one fee in AMD/m², payment preference, gift block (residential only) and actions.
 import { h } from './ui.js';
 import { calculateFee } from './pricing.js';
+import { activeAnswers } from './flow.js';
 import { groupDigits, NBSP } from './format.js';
 
 export function formatFee(n) {
@@ -27,8 +28,12 @@ function disclosure(summary, body, id) {
 
 export function renderResult(ctx) {
   const { t, content, answers } = ctx;
-  const price = calculateFee(answers);
+  const price = calculateFee(activeAnswers(content, answers));
   const fee = formatFee(price.fee);
+  const title = price.feeMax
+    ? t('result.feeRange', { fee, max: formatFee(price.feeMax) })
+    : t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee });
+  const note = t(price.startingFrom && !price.feeMax ? 'result.noteFrom' : 'result.note');
 
   const gift = hasGift(content, answers);
   const giftCfg = content.result.giftIncluded;
@@ -36,7 +41,7 @@ export function renderResult(ctx) {
 
   const included = gift
     ? h('div', { class: 'gift' },
-        h('p', { class: 'gift-title' }, t('gift.note')),
+        h('p', { class: 'gift-title' }, t('result.giftTitle')),
         disclosure(t('result.giftIncluded'), [
           h('p', null, t(giftCfg.intro)),
           h('ul', null, giftCfg.items.map((k) => h('li', null, t(k))))
@@ -56,8 +61,8 @@ export function renderResult(ctx) {
 
   return h('section', { class: 'screen result', 'data-screen': 'result', 'aria-labelledby': 'q-title' },
     h('h1', { id: 'q-title', tabindex: '-1', class: 'fee', 'data-fee': String(price.fee), 'data-from': String(price.startingFrom) },
-      t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee })),
-    h('p', { class: 'subtitle' }, t(price.startingFrom ? 'result.noteFrom' : 'result.note')),
+      title),
+    h('p', { class: 'subtitle' }, note),
     answers.payment ? h('p', { class: 'payment-line' },
       t('result.payment', { payment: paymentLabel(content, t, answers.payment) }), ' · ',
       h('button', { type: 'button', class: 'inline-link', onclick: () => ctx.goTo('payment') }, t('result.changePayment'))) : null,

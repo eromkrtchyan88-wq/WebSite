@@ -39,8 +39,20 @@ export function findScreen(content, id) {
   return content.screens.find((s) => s.id === id) || null;
 }
 
+// A screen is shown when its 'showIf' holds and, for type-dependent screens, when the chosen
+// building type has that screen in 'types' (leave it out there to drop the question for that type).
 export function visibleScreens(content, answers) {
-  return content.screens.filter((s) => evalCond(s.showIf, answers));
+  return content.screens.filter((s) => evalCond(s.showIf, answers)
+    && (!s.byType || !answers.type || !!resolveScreen(content, s, answers)));
+}
+
+// The answers that count: those of screens on the current path. Answers left over from another
+// building type (chosen earlier, then changed on screen 1) are dropped, so they cannot change the fee.
+export function activeAnswers(content, answers) {
+  const hidden = content.screens.filter((s) => !s.byType && !isVisible(content, s.id, answers)).map((s) => s.id);
+  const out = { ...answers };
+  for (const id of hidden) delete out[id];
+  return out;
 }
 
 export function isVisible(content, id, answers) {

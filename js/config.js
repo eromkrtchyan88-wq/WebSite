@@ -7,9 +7,13 @@ export const CONFIG = {
   // Leave empty to restart the questionnaire from screen 1.
   homeUrl: '',
 
+  // Your phone numbers, shown as tap-to-call links when the visitor picks "Զանգ" on the contact screen.
+  // Write them as they should appear, e.g. '+374 77 123456'. Leave the list empty to show nothing.
+  phones: [],
+
   // Interface languages shown in the switcher, in this order. The first is the default.
   languages: ['hy', 'ru', 'en'],
 
   // localStorage key for saved answers. Change it to invalidate old saved progress.
-  storageKey: 'design-questionnaire.v1'
+  storageKey: 'design-questionnaire.v2'
 };

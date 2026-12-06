@@ -14,7 +14,7 @@ var SHEET_NAME = 'Հայտեր';
 var TIME_ZONE = 'Asia/Yerevan';
 // ====================
 
-var TYPES = ['house', 'summer', 'shop', 'office', 'bizcenter', 'hotel', 'restaurant', 'other'];
+var TYPES = ['house', 'shop', 'office', 'bizcenter', 'hotel', 'restaurant', 'other'];
 var LANGS = ['hy', 'ru', 'en'];
 var METHOD_LABELS = { call: 'Զանգ', whatsapp: 'WhatsApp', viber: 'Viber', telegram: 'Telegram', email: 'Էլ․ փոստ' };
 
@@ -75,6 +75,7 @@ function validate_(d) {
   if (TYPES.indexOf(d.type) === -1) return 'type';
   if (LANGS.indexOf(d.lang) === -1) return 'lang';
   if (typeof d.fee !== 'number' || d.fee % 1000 !== 0 || d.fee < 5000 || d.fee > 10000) return 'fee';
+  if (d.feeMax != null && (typeof d.feeMax !== 'number' || d.feeMax % 1000 !== 0 || d.feeMax <= d.fee || d.feeMax > 20000)) return 'feeMax';
   if (typeof d.startingFrom !== 'boolean') return 'startingFrom';
   if (!METHOD_LABELS[d.method]) return 'method';
   if (typeof d.contact !== 'string' || !d.contact.trim()) return 'contact';
@@ -95,7 +96,7 @@ function validate_(d) {
 }
 
 function buildSubject_(d) {
-  var fee = groupDigits_(d.fee) + ' դրամ/մ²';
+  var fee = groupDigits_(d.fee) + (d.feeMax ? '–' + groupDigits_(d.feeMax) : '') + ' դրամ/մ²';
   if (d.startingFrom) fee = 'սկսած ' + fee;
   var type = d.subjectType.replace(/[\r\n]+/g, ' ').trim();
   return 'Նոր հայտ · ' + type + ' · ' + fee + ' · ' + METHOD_LABELS[d.method];

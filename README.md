@@ -16,7 +16,7 @@ A one-question-per-screen questionnaire for visitors from an Instagram ad. It sh
 | `css/styles.css` | Look and feel (one accent colour: `--accent`) |
 | `content/questions.json` | **Screens, answer options, branching, room lists and type questions** |
 | `content/i18n/hy.json`, `ru.json`, `en.json` | **All texts** in each language |
-| `js/config.js` | **Settings**: Apps Script URL, "Գլխավոր էջ" link, languages |
+| `js/config.js` | **Settings**: Apps Script URL, "Գլխավոր էջ" link, your phone numbers, languages |
 | `js/pricing.js` | **Prices** (fee formula) |
 | `js/flow.js` | Navigation and branching logic |
 | `js/submit.js` | Builds the request (Armenian email text) and sends it |
@@ -40,6 +40,10 @@ Until this is set, the site works up to the contact screen, but sending shows th
 
 Optional, in the same file: `homeUrl` is where "Գլխավոր էջ" on the confirmation screen leads,
 for example your Instagram profile. Empty means "start the questionnaire again".
+
+`phones`: your phone numbers, e.g. `phones: ['+374 77 123456', '+374 99 123456']`. When a visitor
+picks "Զանգ" on the contact screen, they appear under the phone field as "Կամ զանգահարեք մեզ՝ …",
+and tapping one calls you. Empty means nothing is shown.
 
 ## 2. Edit texts
 
@@ -67,10 +71,9 @@ npm run translations
 The email you receive is always in Armenian. Its labels are the `mail.*` and `type.short.*` texts in
 `hy.json` (they exist only in Armenian).
 
-**Open item:** the list under "Ի՞նչ է ներառված նախագծման մեջ" (non-residential and Ամառանոց) is a
-placeholder marked `TODO`. Change the texts `design.item.architecture`, `design.item.visualization`,
-`design.item.engineering` in the three language files. To add or remove lines, edit
-`result.designIncluded.items` in `content/questions.json`, and add the new keys to all three files.
+The list under "Ի՞նչ է ներառված նախագծման մեջ" (every type except Առանձնատուն) is the texts
+`design.item.*`. To add or remove lines, edit `result.designIncluded.items` in `content/questions.json`,
+and add the new keys to all three files.
 
 ## 3. Edit questions and options
 
@@ -80,15 +83,19 @@ Everything is in `content/questions.json`:
   - `choice`: one answer. With `"auto": true` it moves on as soon as an option is tapped.
   - `multi`: several answers. An option with `"exclusive": true` (e.g. "Դեռ չգիտեմ") clears the others.
   - `numberFlags`: number + buttons such as "Դեռ չգիտեմ" (screens 2 and 7).
-  - `budget`, `location`, `counter` (− / +), `number`, `text`, `rooms`, `gate` (preferences yes/skip).
+  - `budget`, `location`, `counter` (− / +), `number`, `text`, `rooms`, `gate` (two big buttons).
   - `"optional": true` adds the "Բաց թողնել" button.
   - `title`, `subtitle`, `example`, `note`, `info` (the ⓘ text), `badge` are keys in the language files.
 - **`showIf`**: when a screen appears. Example from screen 5:
   `{ "path": "land.flag", "ne": "none" }` means "not shown when the plot is 'not chosen yet'".
   Conditions: `eq`, `ne`, `in`, `notIn`, combined with `all`, `any`, `not`.
+  Example: the pool screen has `{ "path": "type", "in": ["house", "hotel"] }`, so only
+  Առանձնատուն and Հյուրանոց see it.
 - **`types`**: per building type, the room groups for screen 9 (`rooms.groups[].items`), and the
   questions for screen 10 (`typeA`) and 11 (`typeB`). Every room id needs a `room.<id>` text in the
-  three language files.
+  three language files. Leave `rooms`, `typeA` or `typeB` out of a type to drop that question for it
+  (Առանձնատուն has no `typeB`; Այլ has only `typeB`).
+- An option with `"accent": true` is drawn as a filled, highlighted button (Առանձնատուն on screen 1).
 - **`result.giftTypes`**: building types that get the gift block (only `house`).
 - **`regions`**: the province list (texts `region.<id>`).
 
@@ -116,8 +123,12 @@ export const PRICING = {
   …
 ```
 
-Fee = `base + perPoint × points`. Each item counts once. If any of these four was answered
-"Դեռ չգիտեմ", the result shows "սկսած … դրամ/մ²-ից".
+Fee = `base + perPoint × points`. Each item counts once, and only if the question was on the
+visitor's path (an answer left over from another building type does not count). If any of these
+was answered "Դեռ չգիտեմ", the result shows "սկսած … դրամ/մ²-ից". Parking does not change the fee.
+
+`ranges` gives a building type a fixed range instead: `other: { min: 5000, max: 10000 }` shows
+"սկսած 5 000–10 000 դրամ/մ²" for Այլ, whatever the answers.
 
 If you change prices, also update:
 

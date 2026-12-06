@@ -35,7 +35,7 @@ test('every text key used in questions.json exists in hy', () => {
     if (typeof o === 'string' && ['title', 'subtitle', 'label', 'example', 'note', 'info', 'badge', 'nextLabel', 'short', 'intro', 'house'].includes(field)) keys.add(o);
   };
   walk(content);
-  for (const g of Object.values(content.types)) for (const gr of g.rooms.groups) gr.items.forEach((i) => keys.add('room.' + i));
+  for (const g of Object.values(content.types)) for (const gr of (g.rooms ? g.rooms.groups : [])) gr.items.forEach((i) => keys.add('room.' + i));
   content.regions.forEach((r) => keys.add('region.' + r));
   content.result.giftIncluded.items.forEach((k) => keys.add(k));
   content.result.designIncluded.items.forEach((k) => keys.add(k));

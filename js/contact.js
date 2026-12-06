@@ -54,10 +54,16 @@ export function renderContact(ctx) {
     });
     code.addEventListener('input', () => { update({ code: code.value }); live([phone]); });
     phone.addEventListener('input', () => { update({ phone: phone.value }); live([phone]); });
+    const phones = c.method === 'call' ? (ctx.config.phones || []).filter((p) => String(p).trim()) : [];
+    const callUs = phones.length
+      ? h('p', { class: 'call-us', id: 'call-us' }, t('contact.callUs'), ' ',
+          phones.map((p, i) => [i ? ', ' : null, h('a', { href: 'tel:' + String(p).replace(/[^\d+]/g, '') }, String(p).trim())]))
+      : null;
     field = h('div', { class: 'stack' },
       h('label', { class: 'field-label', for: 'phone' }, t('contact.phone')),
       h('div', { class: 'phone-row' }, code, phone),
-      errorEl);
+      errorEl,
+      callUs);
   } else if (c.method === 'email') {
     const invalid = showErrors && !check.ok;
     errorEl = invalid ? h('p', { class: 'field-error', id: 'contact-error' }, t('contact.errEmail')) : null;

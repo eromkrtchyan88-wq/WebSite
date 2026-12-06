@@ -12,17 +12,17 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր միայն բնակելի տան կամ առանձնատան նախագծման մեկնարկը հաստատելիս։ | Концепция дизайн-проекта — в подарок только при подтверждении начала проектирования жилого дома или особняка. | Design-project concept as a gift — only when you confirm the start of design for a residential house or villa. |
-| `q.prefs.houseNote` | Ձեր պատասխանների հիման վրա է կազմվում դիզայն-նախագծի կոնցեպտը։ | На основе ваших ответов составляется концепция дизайн-проекта. | The design-project concept is put together from your answers. |
+| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր։ | Концепция дизайн-проекта — в подарок. | Design-project concept as a gift. |
+| `q.prefs.houseNote` | **MISSING** | **MISSING** | **MISSING** |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
-| `result.giftIntro` | Ձեր նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
+| `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
-| `result.note` | Վերջնական սակագինը կհստակեցնենք ձեր հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
+| `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
-| `confirm.title` | Ձեր հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ձեր նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
+| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
 | `contact.failed` | Հայտը չուղարկվեց։ Խնդրում ենք փորձել կրկին։ | Заявка не отправлена. Пожалуйста, попробуйте ещё раз. | The request was not sent. Please try again. |
-| `contact.privacy` | Ձեր տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
+| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
 | `q.payment.subtitle` | Սա նախընտրություն է, պայմանները կհստակեցնենք պայմանագրում։ | Это предпочтение, условия мы уточним в договоре. | This is a preference; we will set the terms in the contract. |
 
 ## Interface and navigation
@@ -55,8 +55,7 @@ and are not listed here.
 | `q.type.title` | Ի՞նչ եք ուզում կառուցել։ | Что вы хотите построить? | What would you like to build? |
 | `q.type.subtitle` | Տեսեք նախագծման մոտավոր արժեքը։ | Узнайте ориентировочную стоимость проектирования. | See the approximate design cost. |
 | `q.type.otherLabel` | Գրեք շինության տեսակը | Укажите тип здания | Enter the type of building |
-| `type.house` | Բնակելի տուն / առանձնատուն | Жилой дом / особняк | Residential house / villa |
-| `type.summer` | Ամառանոց | Дача | Summer house |
+| `type.house` | Առանձնատուն | Особняк | Private house |
 | `type.shop` | Խանութ | Магазин | Shop |
 | `type.office` | Գրասենյակ | Офис | Office |
 | `type.bizcenter` | Բիզնես կենտրոն | Бизнес-центр | Business centre |
@@ -103,7 +102,7 @@ and are not listed here.
 | `region.syunik` | Սյունիքի մարզ | Сюникская область | Syunik Province |
 | `region.vayotsDzor` | Վայոց ձորի մարզ | Вайоцдзорская область | Vayots Dzor Province |
 | `region.tavush` | Տավուշի մարզ | Тавушская область | Tavush Province |
-| `q.area.title` | Մոտավորապես քանի՞ մ² է լինելու շինությունը՝ բոլոր հարկերը միասին։ | Какой примерно будет площадь здания в м² — всех этажей вместе? | Roughly how many m² will the building be — all floors together? |
+| `q.area.title` | Մոտավորապես քանի՞ մ² մակերեսով շինություն եք նախատեսում՝ բոլոր հարկերը միասին։ | Какой примерно будет площадь здания в м² — всех этажей вместе? | Roughly how many m² will the building be — all floors together? |
 | `q.area.example` | Օրինակ՝ 220 մ² | Например: 220 м² | For example: 220 m² |
 | `q.floors.title` | Քանի՞ հարկ եք նախատեսում։ | Сколько этажей вы планируете? | How many floors are you planning? |
 | `q.floors.note` | Նվազագույնը՝ 1 | Минимум: 1 | Minimum: 1 |
@@ -134,10 +133,6 @@ and are not listed here.
 | `room.cellar` | Մառան | Погреб | Cellar |
 | `room.storage` | Պահեստ | Кладовая | Storage room |
 | `room.technical` | Տեխնիկական սենյակ | Техническое помещение | Technical room |
-| `room.commonRoom` | Ընդհանուր սենյակ | Общая комната | Common room |
-| `room.guestRoom` | Հյուրերի սենյակ | Гостевая комната | Guest room |
-| `room.summerKitchen` | Ամառային խոհանոց | Летняя кухня | Summer kitchen |
-| `room.toolStorage` | Գործիքների պահեստ | Кладовая для инструментов | Tool storage |
 | `room.salesHall` | Առևտրի սրահ | Торговый зал | Sales floor |
 | `room.showroom` | Ցուցասրահ | Выставочный зал | Showroom |
 | `room.fittingRoom` | Փորձասենյակ | Примерочная | Fitting room |
@@ -171,13 +166,6 @@ and are not listed here.
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
 | `t.house.a` | Քանի՞ մարդ է մշտապես ապրելու տանը։ | Сколько человек будет постоянно жить в доме? | How many people will live in the house permanently? |
-| `t.house.b` | Առաջին հարկում ննջասենյակ պե՞տք է։ | Нужна ли спальня на первом этаже? | Do you need a bedroom on the ground floor? |
-| `t.summer.a` | Տարվա ո՞ր եղանակներին եք օգտվելու ամառանոցից։ | В какие времена года вы будете пользоваться дачей? | In which seasons will you use the summer house? |
-| `season.spring` | Գարուն | Весна | Spring |
-| `season.summer` | Ամառ | Лето | Summer |
-| `season.autumn` | Աշուն | Осень | Autumn |
-| `season.winter` | Ձմեռ | Зима | Winter |
-| `t.summer.b` | Քանի՞ մարդ է միաժամանակ գիշերելու։ | Сколько человек будет ночевать одновременно? | How many people will stay overnight at the same time? |
 | `t.shop.a` | Ի՞նչ ապրանք է վաճառվելու։ | Что будет продаваться? | What will be sold? |
 | `t.shop.a.example` | Օրինակ՝ հագուստ | Например: одежда | For example: clothing |
 | `t.shop.b` | Մատակարարման առանձին մուտք պե՞տք է։ | Нужен ли отдельный вход для поставок? | Do you need a separate entrance for deliveries? |
@@ -228,37 +216,6 @@ and are not listed here.
 | `q.terrace.roof` | Այո, տանիքին | Да, на крыше | Yes, on the roof |
 | `q.terrace.info` | Տեռասա, որտեղ կարելի է նստել և ժամանակ անցկացնել | Терраса, на которой можно сидеть и проводить время | A terrace where you can sit and spend time |
 
-## Preferences · screens 18–21
-
-| Key | ՀՅ | РУ | EN |
-|---|---|---|---|
-| `q.prefs.title` | Կուզե՞ք նշել ձեր նախասիրությունները արտաքին տեսքի և ինտերիերի համար։ | Хотите указать свои предпочтения по внешнему виду и интерьеру? | Would you like to tell us your preferences for the exterior and interior? |
-| `q.prefs.subtitle` | Չորս կարճ հարց։ Չի ազդում սակագնի վրա։ | Четыре коротких вопроса. Не влияет на тариф. | Four short questions. Does not affect the rate. |
-| `q.prefs.houseNote` | Ձեր պատասխանների հիման վրա է կազմվում դիզայն-նախագծի կոնցեպտը։ | На основе ваших ответов составляется концепция дизайн-проекта. | The design-project concept is put together from your answers. |
-| `q.prefs.yes` | Այո, նշել | Да, указать | Yes, add them |
-| `q.prefs.skip` | Բաց թողնել | Пропустить | Skip |
-| `q.cladding.title` | Ի՞նչ արտաքին երեսպատում եք նախընտրում։ | Какую наружную облицовку вы предпочитаете? | Which exterior cladding do you prefer? |
-| `q.cladding.tuff` | Տուֆ | Туф | Tuff |
-| `q.cladding.travertine` | Տրավերտին | Травертин | Travertine |
-| `q.cladding.brick` | Աղյուս | Кирпич | Brick |
-| `q.cladding.wood` | Փայտ | Дерево | Wood |
-| `q.cladding.combined` | Համակցված | Комбинированная | Combination |
-| `q.style.title` | Ի՞նչ ոճ եք նախընտրում ինտերիերի համար։ | Какой стиль интерьера вы предпочитаете? | Which interior style do you prefer? |
-| `q.style.minimal` | Մինիմալիստական | Минималистичный | Minimalist |
-| `q.style.modern` | Ժամանակակից | Современный | Contemporary |
-| `q.style.classic` | Դասական | Классический | Classic |
-| `q.style.scandi` | Սկանդինավյան | Скандинавский | Scandinavian |
-| `q.style.mediterranean` | Միջերկրածովյան | Средиземноморский | Mediterranean |
-| `q.colors.title` | Ի՞նչ գունային երանգներ եք սիրում։ | Какие цветовые оттенки вам нравятся? | Which colour tones do you like? |
-| `q.colors.lightNeutral` | Լուսավոր չեզոք | Светлые нейтральные | Light neutrals |
-| `q.colors.warmNatural` | Տաք բնական | Тёплые природные | Warm natural tones |
-| `q.colors.darkContrast` | Մուգ և հակադիր | Тёмные и контрастные | Dark and contrasting |
-| `q.colors.accents` | Գունավոր շեշտեր | Цветные акценты | Colour accents |
-| `q.furniture.title` | Ի՞նչ կահույք եք նախընտրում։ | Какую мебель вы предпочитаете? | What kind of furniture do you prefer? |
-| `q.furniture.ready` | Պատրաստի գնվող | Готовую, покупную | Ready-made, bought |
-| `q.furniture.custom` | Պատվերով պատրաստվող | Изготовленную на заказ | Custom-made |
-| `q.furniture.combined` | Համակցված | Комбинированно | A combination |
-
 ## Screen 22 · payment
 
 | Key | ՀՅ | РУ | EN |
@@ -275,15 +232,17 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր միայն բնակելի տան կամ առանձնատան նախագծման մեկնարկը հաստատելիս։ | Концепция дизайн-проекта — в подарок только при подтверждении начала проектирования жилого дома или особняка. | Design-project concept as a gift — only when you confirm the start of design for a residential house or villa. |
+| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր։ | Концепция дизайн-проекта — в подарок. | Design-project concept as a gift. |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
-| `result.note` | Վերջնական սակագինը կհստակեցնենք ձեր հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
+| `result.feeRange` | Նախագծման նախնական սակագին՝ սկսած {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: от {fee} до {max} драмов/м² | Preliminary design rate: from {fee} to {max} AMD/m² |
+| `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
 | `result.payment` | Վճարման նախընտրություն՝ {payment} | Предпочтение по оплате: {payment} | Payment preference: {payment} |
 | `result.changePayment` | Փոխել | Изменить | Change |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
-| `result.giftIntro` | Ձեր նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
+| `result.giftTitle` | Շնորհավորում ենք՝ դուք կստանաք դիզայն նախագծի կոնցեպտը անվճար։ | Поздравляем — вы получите концепцию дизайн-проекта бесплатно. | Congratulations — you will get the design-project concept for free. |
+| `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
 | `gift.item.moodboard` | մուդբորդ (moodboard) | мудборд (moodboard) | moodboard |
 | `gift.item.furnitureDrawing` | կահույքի գծագիր՝ ընդհանուր չափերով | чертёж мебели с общими размерами | furniture drawing with overall dimensions |
 | `gift.item.furnitureExamples` | կահույքի օրինակներ | примеры мебели | furniture examples |
@@ -292,10 +251,12 @@ and are not listed here.
 | `gift.item.furnitureList` | գնվող և պատվերով պատրաստվող կահույքի ցանկ | список покупной мебели и мебели на заказ | list of bought and custom-made furniture |
 | `gift.item.lighting` | լուսատուների տեղադրման գծագիր | чертёж расстановки светильников | lighting layout drawing |
 | `result.designIncluded` | Ի՞նչ է ներառված նախագծման մեջ | Что входит в проектирование? | What does the design include? |
+| `design.item.survey` | Տարածքի ուսումնասիրություն | Изучение участка | Site survey |
+| `design.item.apz` | ՃՀԱ (АПЗ) Տրամադրում | Получение АПЗ (архитектурно-планировочного задания) | Obtaining the architectural planning assignment (APZ) |
+| `design.item.permit` | Շին Թույլտվության փաստաթղթերի կազմում | Подготовка документов для разрешения на строительство | Preparing the building-permit documents |
+| `design.item.eGov` | urban.e-gov.am հարթակով նախագծի ներմուծում | Загрузка проекта на платформу urban.e-gov.am | Uploading the project to the urban.e-gov.am platform |
+| `design.item.submission` | Փաստաթղթերի ներկայացման աջակցություն | Помощь в подаче документов | Help with submitting the documents |
 | `_TODO_design.item` | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. |
-| `design.item.architecture` | Ճարտարապետական նախագիծ | Архитектурный проект | Architectural design |
-| `design.item.visualization` | 3D վիզուալիզացիա | 3D-визуализация | 3D visualization |
-| `design.item.engineering` | Ինժեներական լուծումներ | Инженерные решения | Engineering solutions |
 | `result.send` | Ուղարկել հայտը մասնագետին | Отправить заявку специалисту | Send the request to a specialist |
 | `result.restart` | Սկսել նորից | Начать заново | Start over |
 | `result.restartConfirm` | Պատասխանները կջնջվեն։ Շարունակե՞լ | Ответы будут удалены. Продолжить? | Your answers will be deleted. Continue? |
@@ -316,7 +277,8 @@ and are not listed here.
 | `contact.phone` | Հեռախոսահամար | Номер телефона | Phone number |
 | `contact.countryCode` | Երկրի կոդ | Код страны | Country code |
 | `contact.email` | Էլ․ փոստ | Эл. почта | Email |
-| `contact.privacy` | Ձեր տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
+| `contact.callUs` | Կամ զանգահարեք մեզ՝ | Или позвоните нам: | Or call us: |
+| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
 | `contact.send` | Ուղարկել հայտը | Отправить заявку | Send request |
 | `contact.errPhone` | Ստուգեք հեռախոսահամարը | Проверьте номер телефона | Check the phone number |
 | `contact.errEmail` | Ստուգեք էլ․ փոստը | Проверьте адрес эл. почты | Check the email address |
@@ -328,6 +290,15 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `confirm.title` | Ձեր հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ձեր նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
+| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
 | `confirm.home` | Գլխավոր էջ | Главная страница | Home page |
 | `confirm.new` | Լրացնել նոր հայտ | Заполнить новую заявку | Fill in a new request |
+
+## Other
+
+| Key | ՀՅ | РУ | EN |
+|---|---|---|---|
+| `q.parking.title` | Ավտոկայանատեղի նախատեսո՞ւմ եք։ | Планируете ли вы парковку? | Are you planning parking? |
+| `q.parking.underground` | Այո, ստորգետնյա | Да, подземную | Yes, underground |
+| `q.parking.surface` | Այո, վերգետնյա | Да, наземную | Yes, above ground |
+| `q.parkingSpaces.title` | Մոտավորապես քանի՞ ավտոմեքենայի տեղ։ | Примерно на сколько машиномест? | Roughly how many car spaces? |
