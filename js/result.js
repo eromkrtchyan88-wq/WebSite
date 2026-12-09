@@ -100,7 +100,8 @@ export function renderResult(ctx) {
   const restartArea = restartControls(ctx);
 
   return h('section', { class: 'screen result', 'data-screen': 'result', 'aria-labelledby': 'q-title' },
-    h('h1', { id: 'q-title', tabindex: '-1' }, t(cfg.title)),
+    h('div', { class: 'question-heading' },
+      h('h1', { id: 'q-title', tabindex: '-1' }, t(cfg.title))),
     choices,
     feeBox,
     answers.payment ? h('p', { class: 'payment-line' },

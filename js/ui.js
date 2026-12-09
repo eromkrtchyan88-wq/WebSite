@@ -1,6 +1,7 @@
 // Builds the DOM for each screen. Reads content and strings, never decides branching itself.
-import { SKIPPED, isComplete, optionsFor, evalCond } from './flow.js';
+import { SKIPPED, isComplete, optionsFor, evalCond, visibleScreens } from './flow.js';
 import { groupDigits, parseWhole, parseArea, formatArea } from './format.js';
+import { illustrationFor } from './illustrations.js';
 
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -77,13 +78,26 @@ function setPressed(btn, on) {
   btn.setAttribute('aria-pressed', String(on));
 }
 
+function optionGroup(ctx, spec, options) {
+  const illustrated = options.some((opt) => illustrationFor(ctx, spec, opt.value));
+  return h('div', {
+    class: 'options' + (illustrated ? ' options-illustrated' : ''),
+    role: 'group', 'aria-labelledby': 'q-title'
+  });
+}
+
+function optionImage(ctx, spec, value) {
+  const src = illustrationFor(ctx, spec, value);
+  return src ? h('span', { class: 'option-art' }, h('img', { src, alt: '', decoding: 'async' })) : null;
+}
+
 // ---------- body renderers by kind ----------
 
 const bodies = {
   choice(ctx, spec) {
     const key = ctx.key;
     const value = ctx.answers[key];
-    const group = h('div', { class: 'options', role: 'group', 'aria-labelledby': 'q-title' });
+    const group = optionGroup(ctx, spec, spec.options);
     const buttons = [];
     for (const opt of spec.options) {
       const selected = value === opt.value;
@@ -96,8 +110,10 @@ const bodies = {
           if (spec.auto) ctx.advance(); else if (spec.options.some((o) => o.text) || spec.extra) ctx.rerender({ keepScroll: true }); else ctx.changed();
         }
       },
-      h('span', { class: 'option-label' }, ctx.t(opt.label)),
-      opt.note ? h('span', { class: 'option-note' }, ctx.t(opt.note)) : null);
+      optionImage(ctx, spec, opt.value),
+      h('span', { class: 'option-copy' },
+        h('span', { class: 'option-label' }, ctx.t(opt.label)),
+        opt.note ? h('span', { class: 'option-note' }, ctx.t(opt.note)) : null));
       buttons.push(btn);
       group.append(btn);
       if (opt.text && selected) {
@@ -117,7 +133,7 @@ const bodies = {
     const key = ctx.key;
     const options = optionsFor(ctx.content, spec, ctx.answers);
     const current = () => (Array.isArray(ctx.answers[key]) ? ctx.answers[key] : []);
-    const group = h('div', { class: 'options', role: 'group', 'aria-labelledby': 'q-title' });
+    const group = optionGroup(ctx, spec, options);
     // with "max", the options not chosen are disabled once the limit is reached
     const full = !!spec.max && current().filter((v) => !options.some((o) => o.value === v && o.exclusive)).length >= spec.max;
     for (const opt of options) {
@@ -136,6 +152,7 @@ const bodies = {
         'data-opt': opt.value
       },
       h('span', { class: 'check', 'aria-hidden': 'true' }),
+      optionImage(ctx, spec, opt.value),
       h('span', { class: 'option-label' }, opt.name != null ? opt.name : ctx.t(opt.label)));
       group.append(btn);
       if (opt.text && selected) {
@@ -398,6 +415,9 @@ export function renderQuestion(ctx) {
 
   const typeNote = spec.typeNotes && spec.typeNotes[ctx.answers.type];
   const body = bodies[spec.kind](ctx, spec);
+  const screens = visibleScreens(ctx.content, ctx.answers).filter((screen) => screen.branch);
+  const step = screens.findIndex((screen) => screen.id === spec.id) + 1;
+  const questionImage = illustrationFor(ctx, spec);
   const extra = spec.extra && evalCond(spec.extra.showIf, ctx.answers) ? extraField(ctx, spec) : null;
 
   const next = showsNext(ctx, spec)
@@ -421,14 +441,24 @@ export function renderQuestion(ctx) {
       ctx.next();
     }
   },
+  h('div', { class: 'question-heading' },
+  step ? h('div', { class: 'question-meta' },
+    h('span', null, t('nav.step') + ' ' + step + ' / ' + screens.length),
+    h('span', null, t('app.estimate')),
+    h('span', {
+      class: 'question-meter', 'aria-hidden': 'true',
+      style: '--step-progress:' + (100 * step / screens.length) + '%'
+    })) : null,
   spec.badge ? h('p', { class: 'badge' }, t(spec.badge)) : null,
   h('div', { class: 'title-row' }, h('h1', { id: titleId, tabindex: '-1' }, t(spec.title)), infoBtn),
   info,
   spec.subtitle ? h('p', { class: 'subtitle' }, t(spec.subtitle)) : null,
   typeNote ? h('p', { class: 'subtitle' }, t(typeNote)) : null,
   spec.example ? h('p', { class: 'example' }, t(spec.example)) : null,
-  spec.note ? h('p', { class: 'example' }, t(spec.note)) : null,
-  h('div', { class: 'body' }, body, extra),
+  spec.note ? h('p', { class: 'example' }, t(spec.note)) : null),
+  h('div', { class: 'body' },
+    questionImage ? h('img', { src: questionImage, alt: '', class: 'question-art', decoding: 'async' }) : null,
+    body, extra),
   h('div', { class: 'nav' + (back ? '' : ' nav-no-back') }, back, next),
   skip ? h('div', { class: 'nav-skip' }, skip) : null);
   return form;

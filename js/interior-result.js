@@ -95,7 +95,8 @@ export function renderInteriorResult(ctx) {
 
   const canSend = !!quote && quote.status === 'ok';
   return h('section', { class: 'screen result', 'data-screen': 'result', 'aria-labelledby': 'q-title' },
-    h('h1', { id: 'q-title', tabindex: '-1' }, t('i.result.title')),
+    h('div', { class: 'question-heading' },
+      h('h1', { id: 'q-title', tabindex: '-1' }, t('i.result.title'))),
     choices,
     feeBox(ctx, quote),
     h('p', { class: 'fee-note' }, t('i.result.revisions')),

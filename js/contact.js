@@ -114,8 +114,9 @@ export function renderContact(ctx) {
       ctx.submit(result.value, ctx.view.honeypot || '');
     }
   },
-  h('h1', { id: 'q-title', tabindex: '-1' }, t('contact.title')),
-  h('p', { class: 'subtitle' }, t('contact.subtitle')),
+  h('div', { class: 'question-heading' },
+    h('h1', { id: 'q-title', tabindex: '-1' }, t('contact.title')),
+    h('p', { class: 'subtitle' }, t('contact.subtitle'))),
   h('div', { class: 'body stack-lg' }, methods, field, honeypot),
   h('p', { class: 'privacy' }, t('contact.privacy')),
   ctx.view.failed ? h('div', { class: 'send-error', role: 'alert', id: 'send-error' }, t('contact.failed')) : null,
@@ -130,11 +131,12 @@ export function renderConfirm(ctx) {
   const { t } = ctx;
   const gift = !!ctx.getState().confirmGift;
   return h('section', { class: 'screen confirm', 'data-screen': 'confirm', 'aria-labelledby': 'q-title' },
-    h('div', { class: 'confirm-mark', 'aria-hidden': 'true' }, '✓'),
-    h('h1', { id: 'q-title', tabindex: '-1' }, t('confirm.title')),
-    gift ? h('p', { class: 'subtitle' }, t('gift.note')) : null,
-    ctx.getState().showRequestId && ctx.getState().requestId
-      ? h('p', { class: 'subtitle', id: 'request-id' }, t('confirm.requestId', { id: ctx.getState().requestId })) : null,
+    h('div', { class: 'question-heading' },
+      h('div', { class: 'confirm-mark', 'aria-hidden': 'true' }, '✓'),
+      h('h1', { id: 'q-title', tabindex: '-1' }, t('confirm.title')),
+      gift ? h('p', { class: 'subtitle' }, t('gift.note')) : null,
+      ctx.getState().showRequestId && ctx.getState().requestId
+        ? h('p', { class: 'subtitle', id: 'request-id' }, t('confirm.requestId', { id: ctx.getState().requestId })) : null),
     h('div', { class: 'result-actions' },
       h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'home', onclick: () => ctx.goHome() }, t('confirm.home')),
       h('button', { type: 'button', class: 'btn btn-ghost btn-block', id: 'new-request', onclick: () => ctx.restart() }, t('confirm.new'))));

@@ -295,9 +295,15 @@ const scenarios = [
       assert.equal(await page.textContent('h1'), d['q.service.title']);
       assert.deepEqual(await page.$$eval('.option .option-label', (els) => els.map((e) => e.textContent)),
         [d['service.architecture'], d['service.interior']]);
-      // architecture in the brand colour, interior black, both with white text
-      const looks = await page.$$eval('.option', (els) => els.map((e) => [e.className, getComputedStyle(e).backgroundColor, getComputedStyle(e).color]));
-      assert.deepEqual(looks, [['option option-accent', 'rgb(47, 83, 97)', 'rgb(255, 255, 255)'], ['option option-dark', 'rgb(17, 18, 20)', 'rgb(255, 255, 255)']]);
+      const looks = await page.$$eval('.option', (els) => els.map((e) => {
+        const style = getComputedStyle(e);
+        return { background: style.backgroundImage, color: style.color, shadow: style.boxShadow, art: !!e.querySelector('img') };
+      }));
+      assert.deepEqual(looks[0], looks[1]);
+      assert.match(looks[0].background, /^linear-gradient/);
+      assert.equal(looks[0].color, 'rgb(28, 29, 31)');
+      assert.notEqual(looks[0].shadow, 'none');
+      assert.equal(looks[0].art, true);
       assert.equal(await page.locator('.option-note').count(), 0, 'no notes');
       const sizes = await page.$$eval('.option', (els) => els.map((e) => [getComputedStyle(e).fontSize, e.offsetWidth, getComputedStyle(e).borderRadius]));
       assert.deepEqual(sizes[0], sizes[1], 'same look and size');
