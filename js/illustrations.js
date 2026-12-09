@@ -101,6 +101,8 @@ const illustrations = {
 };
 
 export function illustrationFor(ctx, spec, value) {
+  if (spec.id === "occupants" && ctx.answers.spaceType === "other") return null;
+
   const variant = spec.byType ? ctx.answers.type : ctx.key?.split("@")[1];
   const suffix = value == null ? "" : "." + value;
   const filename = (variant && illustrations[spec.id + "." + variant + suffix])
