@@ -14,6 +14,9 @@ import { buildPayload, sendRequest } from './submit.js';
 const AFTER_RESULT = ['contact', 'confirm'];
 // Services whose result page exists (no other service can open the result or contact screens).
 const SERVICES_WITH_RESULT = ['architecture', 'interior'];
+const estimateTestId = new URLSearchParams(window.location.search).get('estimateTest');
+const ESTIMATE_NOTIFICATIONS_ENABLED = false;
+const storageKey = estimateTestId ? CONFIG.storageKey + ".test." + estimateTestId : CONFIG.storageKey;
 
 const root = document.getElementById('app');
 let content;
@@ -26,7 +29,7 @@ let sendQuote = null;     // the quote shown when "Ուղարկել" was pressed
 
 function save() {
   state.updatedAt = new Date().toISOString();
-  saveState(CONFIG.storageKey, state);
+  saveState(storageKey, state);
 }
 
 function freshState(lang) {
@@ -130,8 +133,9 @@ function goNext() {
 function recordEstimate(stage) {
   const { service, type, spaceType } = state.answers;
   if (!SERVICES_WITH_RESULT.includes(service)) return;
+  if (!ESTIMATE_NOTIFICATIONS_ENABLED && !estimateTestId) return;
   state.estimateIds ??= {};
-  const estimateId = state.estimateIds[service] ||= crypto.randomUUID();
+  const estimateId = state.estimateIds[service] ||= estimateTestId || crypto.randomUUID();
   save();
   void sendRequest(CONFIG.endpoint, {
     action: 'estimateEvent', estimateId, service, stage, space: service === 'interior' ? spaceType : type
@@ -173,7 +177,7 @@ async function submit(contactValue, honeypot) {
     // success: clear the answers, remember only what the confirmation screen needs
     state = { v: 1, lang: state.lang, utm: state.utm, screen: 'confirm', confirmGift: !!payload.gift, requestId: res.id, answers: {} };
     view = {};
-    clearState(CONFIG.storageKey);
+    clearState(storageKey);
     save();
     render();
   } else {
@@ -205,7 +209,7 @@ async function submitInterior(contactValue, honeypot) {
     state = { v: 1, lang: state.lang, utm: state.utm, screen: 'confirm', confirmGift: false, requestId: res.id, showRequestId: true, answers: {} };
     view = {};
     sendQuote = null;
-    clearState(CONFIG.storageKey);
+    clearState(storageKey);
     save();
     render();
   } else if (res.reason === 'priceChanged') {
@@ -240,7 +244,7 @@ async function boot() {
   const res = await fetch('content/questions.json', { cache: 'no-cache' });
   content = await res.json();
 
-  const stored = loadState(CONFIG.storageKey);
+  const stored = loadState(storageKey);
   state = stored || null;
   const defaultLang = CONFIG.languages[0];
   if (!state) state = freshState(defaultLang);

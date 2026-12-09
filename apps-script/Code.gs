@@ -214,6 +214,8 @@ function testSetup() {
   console.log(out);
 }
 
+var ESTIMATE_NOTIFICATIONS_ENABLED = false;
+var ESTIMATE_TEST_ID = ''; // Set only in the deployed project for a private test.
 var ESTIMATE_SHEET_NAME = 'Արժեքի հարցումներ';
 var ESTIMATE_STATUS = {
   viewed: 'Բացել է արժեքի էջը',
@@ -231,6 +233,7 @@ function recordSubmittedEstimate_(service, key, requestId) {
 }
 
 function updateEstimate_(service, key, space, stage, requestId) {
+  if (!ESTIMATE_NOTIFICATIONS_ENABLED && (!ESTIMATE_TEST_ID || key !== ESTIMATE_TEST_ID)) return { ok: false };
   var spaces = service === 'interior' ? ['apartment', 'house', 'office', 'shop', 'cafe', 'other'] : TYPES;
   var stages = ['viewed', 'clicked', 'submitted'];
   var rank = stages.indexOf(stage);
