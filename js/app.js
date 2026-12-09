@@ -112,6 +112,7 @@ function render(opts = {}) {
 // opts.returnToResult: "Փոխել" on the interior result page; "Առաջ" then returns to the result.
 // opts.quote: the quote shown when the request is about to be sent.
 function goTo(id, opts = {}) {
+  if (state.screen === flow.RESULT && id === 'contact') recordEstimate('clicked');
   state.returnTo = opts.returnToResult ? flow.RESULT : undefined;
   if (id === 'contact') sendQuote = opts.quote || null;
   state.screen = id;
@@ -121,7 +122,20 @@ function goTo(id, opts = {}) {
 }
 
 function goNext() {
-  goTo(state.returnTo === flow.RESULT ? flow.RESULT : flow.nextScreenId(content, state.screen, state.answers));
+  const target = state.returnTo === flow.RESULT ? flow.RESULT : flow.nextScreenId(content, state.screen, state.answers);
+  if (target === flow.RESULT && ['payment', 'interiorPayment'].includes(state.screen)) recordEstimate('viewed');
+  goTo(target);
+}
+
+function recordEstimate(stage) {
+  const { service, type, spaceType } = state.answers;
+  if (!SERVICES_WITH_RESULT.includes(service)) return;
+  state.estimateIds ??= {};
+  const estimateId = state.estimateIds[service] ||= crypto.randomUUID();
+  save();
+  void sendRequest(CONFIG.endpoint, {
+    action: 'estimateEvent', estimateId, service, stage, space: service === 'interior' ? spaceType : type
+  });
 }
 
 function goBack() {
@@ -150,7 +164,7 @@ async function submit(contactValue, honeypot) {
       lang: state.lang, utm: state.utm, device: detectDevice(navigator),
       method: getContact(state.answers).method, contact: contactValue, honeypot
     });
-    res = await sendRequest(CONFIG.endpoint, payload);
+    res = await sendRequest(CONFIG.endpoint, { ...payload, estimateId: state.estimateIds?.architecture });
   } catch (e) {
     console.error(e);
   }
@@ -182,7 +196,7 @@ async function submitInterior(contactValue, honeypot) {
       lang: state.lang, utm: state.utm, device: detectDevice(navigator),
       method: getContact(state.answers).method, contact: contactValue, honeypot
     });
-    res = await sendInteriorRequest(CONFIG.endpoint, payload);
+    res = await sendInteriorRequest(CONFIG.endpoint, { ...payload, estimateId: state.estimateIds?.interior });
   } catch (e) {
     console.error(e);
   }

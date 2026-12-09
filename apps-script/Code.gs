@@ -21,12 +21,18 @@ var METHOD_LABELS = { call: 'Զանգ', whatsapp: 'WhatsApp', viber: 'Viber', te
 function doPost(e) {
   try {
     var data = parseBody_(e);
+    if (data && data.action === 'estimateEvent') {
+      return json_(updateEstimate_(data.service, data.estimateId, data.space, data.stage));
+    }
     // Interior design requests are routed before the architecture checks. A request without
     // "service" (sent before that field existed) or with "service":"architecture" and no "action"
     // follows the original rules below.
     if (data && typeof data === 'object' && (data.service != null || data.action != null)) {
       var routed = route_(data);
-      if (routed) return json_(routed);
+      if (routed) {
+        if (data.action === 'submit' && routed.ok) recordSubmittedEstimate_('interior', data.estimateId, routed.id);
+        return json_(routed);
+      }
     }
     var problem = validate_(data);
     if (problem) {
@@ -49,6 +55,7 @@ function doPost(e) {
     };
     if (data.method === 'email') mail.replyTo = data.contact;
     MailApp.sendEmail(mail); // throws if the email cannot be sent → {"ok": false}
+    recordSubmittedEstimate_('architecture', data.estimateId, id);
 
     // The email is the request. A Sheet problem is logged but does not fail the request.
     try {
@@ -205,4 +212,73 @@ function testSetup() {
   }) } };
   var out = doPost(e).getContent();
   console.log(out);
+}
+
+var ESTIMATE_SHEET_NAME = 'Արժեքի հարցումներ';
+var ESTIMATE_STATUS = {
+  viewed: 'Բացել է արժեքի էջը',
+  clicked: 'Սեղմել է «Ուղարկել հայտը մասնագետին»',
+  submitted: 'Հայտը ուղարկվել է'
+};
+
+function recordSubmittedEstimate_(service, key, requestId) {
+  if (!key) return;
+  try {
+    updateEstimate_(service, key, '', 'submitted', requestId);
+  } catch (err) {
+    console.error('Estimate status update failed: ' + err);
+  }
+}
+
+function updateEstimate_(service, key, space, stage, requestId) {
+  var spaces = service === 'interior' ? ['apartment', 'house', 'office', 'shop', 'cafe', 'other'] : TYPES;
+  var stages = ['viewed', 'clicked', 'submitted'];
+  var rank = stages.indexOf(stage);
+  if (['interior', 'architecture'].indexOf(service) < 0 || typeof key !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key) ||
+      rank < 0 || (requestId ? stage !== 'submitted' : rank === 2 || spaces.indexOf(space) < 0)) return { ok: false };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(ESTIMATE_SHEET_NAME);
+    if (!sheet && requestId) return { ok: false };
+    if (!sheet) {
+      sheet = ss.insertSheet(ESTIMATE_SHEET_NAME);
+      sheet.appendRow(['Հարցման համար', 'Ծառայություն', 'Տարածքի տեսակ', 'Ամսաթիվ / ժամ (Երևան)', 'Կարգավիճակ',
+        'Սեղմել է ուղարկելու կոճակը', 'Վերջնական հայտի համար', 'Ծանուցումն ուղարկվել է']);
+      sheet.setFrozenRows(1);
+    }
+    var last = sheet.getLastRow();
+    var cell = last > 1 ? sheet.getRange(2, 1, last - 1, 1).createTextFinder(key).matchEntireCell(true).findNext() : null;
+    if (!cell && requestId) return { ok: false };
+    var serviceLabel = service === 'interior' ? 'Ինտերիերի դիզայն' : 'Ճարտարապետական նախագծում';
+    var label = { apartment: 'Բնակարան', house: 'Առանձնատուն', office: 'Գրասենյակ', shop: 'Խանութ',
+      cafe: 'Սրճարան', bizcenter: 'Բիզնես կենտրոն', hotel: 'Հյուրանոց', restaurant: 'Ռեստորան', other: 'Այլ' };
+    var row = cell ? cell.getRow() : last + 1;
+    var created = Utilities.formatDate(new Date(), TIME_ZONE, 'dd.MM.yyyy HH:mm');
+    if (!cell) sheet.appendRow([key, serviceLabel, label[space], created, ESTIMATE_STATUS[stage], rank > 0 ? 'Այո' : 'Ոչ', '', '']);
+    var details = sheet.getRange(row, 1, 1, 8).getValues()[0];
+    if (details[1] !== serviceLabel) return { ok: false };
+    if (rank > stages.map(function (name) { return ESTIMATE_STATUS[name]; }).indexOf(details[4])) {
+      sheet.getRange(row, 5, 1, 3).setValues([[ESTIMATE_STATUS[stage], 'Այո', requestId || '']]);
+    }
+    if (!details[7]) {
+      var subject = 'Դիտել է մոտավոր արժեքը · ' + serviceLabel + ' · ' + details[2];
+      var url = ss.getUrl().split('#')[0] + '#gid=' + sheet.getSheetId() + '&range=A' + row + ':G' + row;
+      var rows = [['Հարցման համար', key], ['Ծառայություն', serviceLabel], ['Տարածքի տեսակ', details[2]], ['Ամսաթիվ / ժամ (Երևան)', details[3]]];
+      MailApp.sendEmail({
+        to: recipient_(),
+        subject: subject,
+        body: rows.map(function (r) { return r.join(': '); }).join('\n') + '\nՏեսնել կարգավիճակը: ' + url,
+        htmlBody: buildHtml_(subject, rows) + '<p><a href="' + escapeHtml_(url) + '">Տեսնել կարգավիճակը</a></p>',
+        name: 'Նախագծման հարցաշար'
+      });
+      sheet.getRange(row, 8).setValue('Այո');
+    }
+    SpreadsheetApp.flush();
+    return { ok: true, id: key };
+  } finally {
+    lock.releaseLock();
+  }
 }
