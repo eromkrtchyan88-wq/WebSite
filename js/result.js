@@ -88,18 +88,18 @@ export function renderResult(ctx) {
     ? h('ul', null, includes.map((i) => h('li', { class: i.bold ? 'is-bold' : null }, t(i.label))))
     : null;
 
-  const included = gift
-    ? [
-        h('div', { class: 'gift accent-card' },
-          h('p', { class: 'gift-title' }, t('result.giftTitle')),
-          disclosure(t('result.giftIncluded'), [h('p', null, t(giftCfg.intro)), list(giftCfg.items)], 'gift-included')),
-        includes ? disclosure(t('result.tariffIncluded'), includedList, 'tariff-included', '', !!ctx.view.includedOpen) : null
-      ]
-    : includes ? disclosure(t('result.designIncluded'), includedList, 'design-included', ' accent-card', !!ctx.view.includedOpen) : null;
+  const giftCard = gift ? h('div', { class: 'gift accent-card' },
+    h('p', { class: 'gift-title' }, t('result.giftTitle')),
+    disclosure(t('result.giftIncluded'), [h('p', null, t(giftCfg.intro)), list(giftCfg.items)], 'gift-included')) : null;
+  const included = includes ? disclosure(
+    t(gift ? 'result.tariffIncluded' : 'result.designIncluded'), includedList,
+    gift ? 'tariff-included' : 'design-included', gift ? '' : ' accent-card', !!ctx.view.includedOpen
+  ) : null;
 
   const restartArea = restartControls(ctx);
 
   return h('section', { class: 'screen result', 'data-screen': 'result', 'aria-labelledby': 'q-title' },
+    giftCard,
     h('div', { class: 'question-heading' },
       h('h1', { id: 'q-title', tabindex: '-1' }, t(cfg.title))),
     choices,
