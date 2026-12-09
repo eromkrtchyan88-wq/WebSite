@@ -13,3 +13,22 @@ export function parseWhole(text, maxDigits = 12) {
   const digits = String(text || '').replace(/\D/g, '').slice(0, maxDigits);
   return digits ? Number(digits) : null;
 }
+
+// Area with up to two decimals (interior screen 3): "70,5", "70.5" and "1 200,25" are accepted.
+// Returns the number, or null when the text is empty or not a positive number with at most
+// two decimals. Uses whole hundredths so 70,10 + rounding never drifts.
+export function parseArea(text, max = 100000) {
+  const s = String(text == null ? '' : text).replace(/[\s\u00A0]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [whole, frac = ''] = s.split('.');
+  const hundredths = Number(whole) * 100 + Number(frac.padEnd(2, '0'));
+  if (!(hundredths > 0) || hundredths > max * 100) return null;
+  return hundredths / 100;
+}
+
+// 70.5 -> "70,5" in Armenian and Russian, "70.5" in English
+export function formatArea(n, lang) {
+  if (n == null) return '';
+  const s = String(n);
+  return lang === 'en' ? s : s.replace('.', ',');
+}

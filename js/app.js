@@ -5,10 +5,15 @@ import { loadState, saveState, clearState, readUtm, detectDevice } from './state
 import { createI18n } from './i18n.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
 import { renderResult } from './result.js';
+import { renderInteriorResult, quoteKey } from './interior-result.js';
+import { requestQuote } from './quote.js';
+import { buildInteriorPayload, sendInteriorRequest } from './interior-submit.js';
 import { renderContact, renderConfirm, getContact } from './contact.js';
 import { buildPayload, sendRequest } from './submit.js';
 
 const AFTER_RESULT = ['contact', 'confirm'];
+// Services whose result page exists (no other service can open the result or contact screens).
+const SERVICES_WITH_RESULT = ['architecture', 'interior'];
 
 const root = document.getElementById('app');
 let content;
@@ -17,6 +22,7 @@ let state;
 let view = {};            // transient UI state for the current screen (not saved)
 let changeListeners = [];
 let advancing = false;
+let sendQuote = null;     // the quote shown when "Ուղարկել" was pressed; never saved, so a reload asks again
 
 function save() {
   state.updatedAt = new Date().toISOString();
@@ -48,9 +54,12 @@ function makeCtx(spec) {
       setTimeout(() => { advancing = false; goNext(); }, 180);
     },
     goTo,
+    getView: () => view,
+    requestQuote: (q) => requestQuote(CONFIG.endpoint, q),
     setLang,
     restart,
     submit,
+    confirmRevised,
     goHome,
     getState: () => state,
     device: detectDevice(navigator)
@@ -61,8 +70,21 @@ function render(opts = {}) {
   changeListeners = [];
   const scrollY = window.scrollY;
   let main;
-  if (state.screen === flow.RESULT) {
-    main = renderResult(makeCtx(null));
+  if ((state.screen === flow.RESULT || state.screen === 'contact') && !SERVICES_WITH_RESULT.includes(state.answers.service)) {
+    // never show architecture prices, gift or sending to another service
+    state.screen = content.screens[0].id; save(); return render();
+  } else if ((state.screen === flow.RESULT || state.screen === 'contact') && state.answers.service === 'interior'
+    && flow.firstIncomplete(content, state.answers)) {
+    // a question without an answer (e.g. progress saved before the questions changed): ask it first
+    state.screen = flow.firstIncomplete(content, state.answers); save(); return render();
+  } else if (state.screen === flow.RESULT) {
+    main = state.answers.service === 'interior' ? renderInteriorResult(makeCtx(null)) : renderResult(makeCtx(null));
+  } else if (state.screen === 'contact' && state.answers.service === 'interior') {
+    // only right after a valid quote for the current choice; after a reload the result page asks again
+    if (!sendQuote || sendQuote.key !== quoteKey(flow.activeAnswers(content, state.answers))) {
+      state.screen = flow.RESULT; save(); return render();
+    }
+    main = renderContact(makeCtx(null));
   } else if (state.screen === 'contact' && !state.answers.package) {
     // the result page needs a package choice before the request can be sent
     state.screen = flow.RESULT; save(); return render();
@@ -87,7 +109,11 @@ function render(opts = {}) {
   if (target && opts.focusTitle !== false) target.focus({ preventScroll: true });
 }
 
-function goTo(id, opts) {
+// opts.returnToResult: "Փոխել" on the interior result page; "Առաջ" then returns to the result.
+// opts.quote: the quote shown when the request is about to be sent.
+function goTo(id, opts = {}) {
+  state.returnTo = opts.returnToResult ? flow.RESULT : undefined;
+  if (id === 'contact') sendQuote = opts.quote || null;
   state.screen = id;
   view = {};
   save();
@@ -95,7 +121,7 @@ function goTo(id, opts) {
 }
 
 function goNext() {
-  goTo(flow.nextScreenId(content, state.screen, state.answers));
+  goTo(state.returnTo === flow.RESULT ? flow.RESULT : flow.nextScreenId(content, state.screen, state.answers));
 }
 
 function goBack() {
@@ -112,6 +138,7 @@ async function setLang(lang) {
 }
 
 async function submit(contactValue, honeypot) {
+  if (state.answers.service === 'interior') return submitInterior(contactValue, honeypot);
   view.sending = true;
   view.failed = false;
   render({ keepScroll: true, focusTitle: false });
@@ -141,6 +168,48 @@ async function submit(contactValue, honeypot) {
   }
 }
 
+// Interior request: sent with the estimate the visitor saw. If the server's price differs, the new
+// estimate is shown on the contact screen and sent only after "Ուղարկել նոր արժեքով".
+async function submitInterior(contactValue, honeypot) {
+  if (view.sending || !sendQuote) return;
+  view.sending = true;
+  view.failed = false;
+  view.pending = { contactValue, honeypot };
+  render({ keepScroll: true, focusTitle: false });
+  let res = { ok: false };
+  try {
+    const payload = buildInteriorPayload(content, state.answers, sendQuote, {
+      lang: state.lang, utm: state.utm, device: detectDevice(navigator),
+      method: getContact(state.answers).method, contact: contactValue, honeypot
+    });
+    res = await sendInteriorRequest(CONFIG.endpoint, payload);
+  } catch (e) {
+    console.error(e);
+  }
+  view.sending = false;
+  if (res.ok) {
+    state = { v: 1, lang: state.lang, utm: state.utm, screen: 'confirm', confirmGift: false, requestId: res.id, showRequestId: true, answers: {} };
+    view = {};
+    sendQuote = null;
+    clearState(CONFIG.storageKey);
+    save();
+    render();
+  } else if (res.reason === 'priceChanged') {
+    view.revised = { ...res.quote, key: sendQuote.key };
+    render({ keepScroll: true, focus: '#confirm-revised' });
+  } else {
+    view.failed = true;
+    render({ keepScroll: true, focus: '#retry' });
+  }
+}
+
+function confirmRevised() {
+  if (!view.revised || !view.pending) return;
+  sendQuote = view.revised;
+  view.revised = null;
+  submitInterior(view.pending.contactValue, view.pending.honeypot);
+}
+
 function goHome() {
   restart();
   if (CONFIG.homeUrl) window.location.assign(CONFIG.homeUrl);
@@ -165,6 +234,11 @@ async function boot() {
 
   const utm = readUtm(window.location.search);
   if (utm) state.utm = utm;
+
+  // Progress saved before the service question existed is architectural: keep it where it was.
+  if (!state.answers.service && Object.keys(state.answers).length > 0) {
+    state.answers.service = 'architecture';
+  }
 
   if (!AFTER_RESULT.includes(state.screen) && !flow.isVisible(content, state.screen, state.answers)) {
     state.screen = content.screens[0].id;

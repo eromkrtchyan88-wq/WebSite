@@ -1,8 +1,785 @@
 {
-  "_comment": "Screens in order. 'title', 'label', 'example' etc. are keys in content/i18n/*.json. 'showIf' controls branching. 'byType' screens take their content from 'types' below, keyed by the answer to screen 1.",
+  "_comment": "Screens in order. 'title', 'label', 'example' etc. are keys in content/i18n/*.json. 'showIf' controls branching. 'byType' screens take their content from 'types' below, keyed by the answer to screen 1. 'branch' limits a screen to one service chosen on the first screen (answers.service). 'variants' (interior questions by type of space) picks the options, title or kind of the first variant whose 'showIf' holds (the last is the default) and stores the answer per variant as 'id@key'. 'extra' adds an optional note field ('id:extra') shown when its 'showIf' holds.",
   "screens": [
     {
+      "id": "service",
+      "kind": "choice",
+      "auto": true,
+      "title": "q.service.title",
+      "options": [
+        {
+          "value": "architecture",
+          "label": "service.architecture",
+          "accent": true
+        },
+        {
+          "value": "interior",
+          "label": "service.interior",
+          "dark": true
+        }
+      ]
+    },
+    {
+      "id": "spaceType",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": true,
+      "title": "i.spaceType.title",
+      "options": [
+        {
+          "value": "apartment",
+          "label": "i.spaceType.apartment"
+        },
+        {
+          "value": "house",
+          "label": "i.spaceType.house"
+        },
+        {
+          "value": "office",
+          "label": "i.spaceType.office"
+        },
+        {
+          "value": "shop",
+          "label": "i.spaceType.shop"
+        },
+        {
+          "value": "cafe",
+          "label": "i.spaceType.cafe"
+        },
+        {
+          "value": "other",
+          "label": "common.other",
+          "text": {
+            "label": "i.other.label",
+            "required": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "purpose",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": true,
+      "title": "i.purpose.title",
+      "showIf": {
+        "path": "spaceType",
+        "ne": "other"
+      },
+      "variants": [
+        {
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "residence",
+              "label": "i.purpose.residence"
+            },
+            {
+              "value": "longRent",
+              "label": "i.purpose.longRent"
+            },
+            {
+              "value": "shortRent",
+              "label": "i.purpose.shortRent"
+            },
+            {
+              "value": "bothRent",
+              "label": "i.purpose.bothRent"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
+        },
+        {
+          "key": "office",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "office"
+          },
+          "options": [
+            {
+              "value": "ownCompany",
+              "label": "i.purpose.ownCompany"
+            },
+            {
+              "value": "privateOffice",
+              "label": "i.purpose.privateOffice"
+            },
+            {
+              "value": "coworking",
+              "label": "i.purpose.coworking"
+            },
+            {
+              "value": "forRent",
+              "label": "i.purpose.forRent"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
+        },
+        {
+          "key": "shop",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "shop"
+          },
+          "kind": "text",
+          "label": "i.purpose.shop.label",
+          "example": "i.purpose.shop.example"
+        },
+        {
+          "key": "cafe",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "cafe"
+          },
+          "options": [
+            {
+              "value": "fastFood",
+              "label": "i.purpose.fastFood"
+            },
+            {
+              "value": "bar",
+              "label": "i.purpose.bar"
+            },
+            {
+              "value": "lounge",
+              "label": "i.purpose.lounge"
+            },
+            {
+              "value": "bistro",
+              "label": "i.purpose.bistro"
+            },
+            {
+              "value": "foodCourt",
+              "label": "i.purpose.foodCourt"
+            },
+            {
+              "value": "banquet",
+              "label": "i.purpose.banquet"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "areaM2",
+      "branch": "interior",
+      "kind": "area",
+      "unit": "unit.m2",
+      "title": "i.areaM2.title",
+      "subtitle": "i.areaM2.subtitle",
+      "error": "i.areaM2.error"
+    },
+    {
+      "id": "condition",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": true,
+      "title": "i.condition.title",
+      "options": [
+        {
+          "value": "unfinished",
+          "label": "i.condition.unfinished"
+        },
+        {
+          "value": "partial",
+          "label": "i.condition.partial"
+        },
+        {
+          "value": "renovated",
+          "label": "i.condition.renovated"
+        },
+        {
+          "value": "renovating",
+          "label": "i.condition.renovating"
+        },
+        {
+          "value": "construction",
+          "label": "i.condition.construction"
+        },
+        {
+          "value": "other",
+          "label": "common.other",
+          "text": {
+            "label": "i.other.label",
+            "required": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "occupants",
+      "branch": "interior",
+      "kind": "numberFlags",
+      "maxDigits": 4,
+      "title": "i.occupants.title",
+      "subtitle": "i.occupants.subtitle",
+      "flags": [
+        {
+          "value": "unknown",
+          "label": "common.dontKnow"
+        }
+      ],
+      "extra": {
+        "label": "i.occupants.children",
+        "showIf": {
+          "path": "spaceType",
+          "in": [
+            "apartment",
+            "house"
+          ]
+        }
+      },
+      "variants": [
+        {
+          "key": "shopStaff",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "shop"
+          },
+          "title": "i.occupants.shopStaff"
+        },
+        {
+          "key": "cafeStaff",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "cafe"
+          },
+          "title": "i.occupants.cafeStaff"
+        },
+        {
+          "key": "people"
+        }
+      ]
+    },
+    {
+      "id": "visitors",
+      "branch": "interior",
+      "kind": "numberFlags",
+      "maxDigits": 4,
+      "title": "i.visitors.title",
+      "subtitle": "i.occupants.subtitle",
+      "flags": [
+        {
+          "value": "unknown",
+          "label": "common.dontKnow"
+        }
+      ],
+      "showIf": {
+        "path": "spaceType",
+        "eq": "cafe"
+      }
+    },
+    {
+      "id": "layout",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": true,
+      "title": "i.layout.title",
+      "options": [
+        {
+          "value": "keep",
+          "label": "i.layout.keep"
+        },
+        {
+          "value": "combine",
+          "label": "i.layout.combine"
+        },
+        {
+          "value": "divide",
+          "label": "i.layout.divide"
+        },
+        {
+          "value": "rethink",
+          "label": "i.layout.rethink"
+        },
+        {
+          "value": "recommend",
+          "label": "i.layout.recommend"
+        }
+      ]
+    },
+    {
+      "id": "constraints",
+      "branch": "interior",
+      "kind": "multi",
+      "title": "i.constraints.title",
+      "options": [
+        {
+          "value": "walls",
+          "label": "i.constraints.walls"
+        },
+        {
+          "value": "finishes",
+          "label": "i.constraints.finishes"
+        },
+        {
+          "value": "other",
+          "label": "common.other",
+          "text": {
+            "label": "i.other.label",
+            "required": true
+          }
+        },
+        {
+          "value": "none",
+          "label": "i.constraints.none",
+          "exclusive": true
+        },
+        {
+          "value": "unknown",
+          "label": "common.dontKnow",
+          "exclusive": true
+        }
+      ]
+    },
+    {
+      "id": "retained",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": false,
+      "title": "i.retained.title",
+      "extra": {
+        "label": "i.retained.notes",
+        "showIf": {
+          "path": "retained",
+          "in": [
+            "furniture",
+            "appliances",
+            "both"
+          ]
+        }
+      },
+      "options": [
+        {
+          "value": "furniture",
+          "label": "i.retained.furniture"
+        },
+        {
+          "value": "appliances",
+          "label": "i.retained.appliances"
+        },
+        {
+          "value": "both",
+          "label": "i.retained.both"
+        },
+        {
+          "value": "nothing",
+          "label": "i.retained.nothing"
+        },
+        {
+          "value": "unknown",
+          "label": "common.dontKnow"
+        }
+      ]
+    },
+    {
+      "id": "functions",
+      "branch": "interior",
+      "kind": "multi",
+      "title": "i.functions.title",
+      "showIf": {
+        "path": "spaceType",
+        "in": [
+          "apartment",
+          "house",
+          "office",
+          "cafe"
+        ]
+      },
+      "variants": [
+        {
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "work",
+              "label": "i.functions.work"
+            },
+            {
+              "value": "storage",
+              "label": "i.functions.storage"
+            },
+            {
+              "value": "dressing",
+              "label": "i.functions.dressing"
+            },
+            {
+              "value": "hobby",
+              "label": "i.functions.hobby"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.none",
+              "exclusive": true
+            }
+          ]
+        },
+        {
+          "key": "office",
+          "showIf": {
+            "path": "spaceType",
+            "eq": "office"
+          },
+          "options": [
+            {
+              "value": "reception",
+              "label": "i.functions.reception"
+            },
+            {
+              "value": "waiting",
+              "label": "i.functions.waiting"
+            },
+            {
+              "value": "meeting",
+              "label": "i.functions.meeting"
+            },
+            {
+              "value": "executive",
+              "label": "i.functions.executive"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.noNeed",
+              "exclusive": true
+            },
+            {
+              "value": "undecided",
+              "label": "i.functions.undecided",
+              "exclusive": true
+            }
+          ]
+        },
+        {
+          "key": "cafe",
+          "options": [
+            {
+              "value": "bar",
+              "label": "i.functions.bar"
+            },
+            {
+              "value": "outdoor",
+              "label": "i.functions.outdoor"
+            },
+            {
+              "value": "pickup",
+              "label": "i.functions.pickup"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.functions.noNeed",
+              "exclusive": true
+            },
+            {
+              "value": "undecided",
+              "label": "i.functions.undecided",
+              "exclusive": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "systems",
+      "branch": "interior",
+      "kind": "multi",
+      "title": "i.systems.title",
+      "variants": [
+        {
+          "key": "home",
+          "showIf": {
+            "path": "spaceType",
+            "in": [
+              "apartment",
+              "house"
+            ]
+          },
+          "options": [
+            {
+              "value": "lighting",
+              "label": "i.systems.lighting"
+            },
+            {
+              "value": "outlets",
+              "label": "i.systems.outlets"
+            },
+            {
+              "value": "smart",
+              "label": "i.systems.smart"
+            },
+            {
+              "value": "soundproof",
+              "label": "i.systems.soundproof"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.systems.none",
+              "exclusive": true
+            },
+            {
+              "value": "unknown",
+              "label": "common.dontKnow",
+              "exclusive": true
+            }
+          ]
+        },
+        {
+          "key": "business",
+          "options": [
+            {
+              "value": "lighting",
+              "label": "i.systems.lighting"
+            },
+            {
+              "value": "outlets",
+              "label": "i.systems.outlets"
+            },
+            {
+              "value": "climate",
+              "label": "i.systems.climate"
+            },
+            {
+              "value": "soundproof",
+              "label": "i.systems.soundproof"
+            },
+            {
+              "value": "other",
+              "label": "common.other",
+              "text": {
+                "label": "i.other.label",
+                "required": true
+              }
+            },
+            {
+              "value": "none",
+              "label": "i.systems.none",
+              "exclusive": true
+            },
+            {
+              "value": "unknown",
+              "label": "common.dontKnow",
+              "exclusive": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style",
+      "branch": "interior",
+      "kind": "multi",
+      "title": "i.style.title",
+      "max": 2,
+      "hint": "i.maxTwo",
+      "options": [
+        {
+          "value": "contemporary",
+          "label": "i.style.contemporary"
+        },
+        {
+          "value": "minimalist",
+          "label": "i.style.minimalist"
+        },
+        {
+          "value": "classical",
+          "label": "i.style.classical"
+        },
+        {
+          "value": "neoclassical",
+          "label": "i.style.neoclassical"
+        },
+        {
+          "value": "scandinavian",
+          "label": "i.style.scandinavian"
+        },
+        {
+          "value": "loft",
+          "label": "i.style.loft"
+        },
+        {
+          "value": "other",
+          "label": "common.other",
+          "text": {
+            "label": "i.other.label",
+            "required": true
+          }
+        },
+        {
+          "value": "designer",
+          "label": "i.style.designer",
+          "exclusive": true
+        }
+      ]
+    },
+    {
+      "id": "interiorPriorities",
+      "branch": "interior",
+      "kind": "multi",
+      "title": "i.interiorPriorities.title",
+      "max": 2,
+      "hint": "i.maxTwo",
+      "options": [
+        {
+          "value": "comfort",
+          "label": "i.interiorPriorities.comfort"
+        },
+        {
+          "value": "looks",
+          "label": "i.interiorPriorities.looks"
+        },
+        {
+          "value": "durability",
+          "label": "i.interiorPriorities.durability"
+        },
+        {
+          "value": "budget",
+          "label": "i.interiorPriorities.budget"
+        },
+        {
+          "value": "tech",
+          "label": "i.interiorPriorities.tech"
+        }
+      ]
+    },
+    {
+      "id": "fitoutBudget",
+      "branch": "interior",
+      "kind": "budget",
+      "title": "i.fitoutBudget.title",
+      "example": "i.fitoutBudget.hint",
+      "currencies": [
+        "AMD",
+        "USD"
+      ],
+      "flags": [
+        {
+          "value": "undecided",
+          "label": "i.fitoutBudget.undecided"
+        }
+      ]
+    },
+    {
+      "id": "deadline",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": true,
+      "title": "i.deadline.title",
+      "options": [
+        {
+          "value": "month",
+          "label": "i.deadline.month"
+        },
+        {
+          "value": "to3",
+          "label": "i.deadline.to3"
+        },
+        {
+          "value": "to6",
+          "label": "i.deadline.to6"
+        },
+        {
+          "value": "later",
+          "label": "i.deadline.later"
+        },
+        {
+          "value": "none",
+          "label": "i.deadline.none"
+        }
+      ]
+    },
+    {
+      "id": "interiorPayment",
+      "branch": "interior",
+      "kind": "choice",
+      "auto": false,
+      "title": "q.payment.title",
+      "subtitle": "q.payment.subtitle",
+      "nextLabel": "q.payment.see",
+      "options": [
+        {
+          "value": "half",
+          "label": "q.payment.half",
+          "short": "q.payment.half.short"
+        },
+        {
+          "value": "three",
+          "label": "q.payment.three"
+        },
+        {
+          "value": "custom",
+          "label": "q.payment.custom"
+        }
+      ]
+    },
+    {
       "id": "type",
+      "branch": "architecture",
       "n": 1,
       "kind": "choice",
       "auto": true,
@@ -47,6 +824,7 @@
     },
     {
       "id": "land",
+      "branch": "architecture",
       "n": 2,
       "kind": "numberFlags",
       "unit": "unit.m2",
@@ -65,6 +843,7 @@
     },
     {
       "id": "start",
+      "branch": "architecture",
       "n": 3,
       "kind": "choice",
       "auto": true,
@@ -91,6 +870,7 @@
     },
     {
       "id": "budget",
+      "branch": "architecture",
       "n": 4,
       "kind": "budget",
       "title": "q.budget.title",
@@ -108,6 +888,7 @@
     },
     {
       "id": "landStage",
+      "branch": "architecture",
       "n": 5,
       "kind": "choice",
       "auto": true,
@@ -133,6 +914,7 @@
     },
     {
       "id": "location",
+      "branch": "architecture",
       "n": 6,
       "kind": "location",
       "title": "q.location.title",
@@ -152,6 +934,7 @@
     },
     {
       "id": "priorities",
+      "branch": "architecture",
       "kind": "multi",
       "title": "q.priorities.title",
       "showIf": {
@@ -187,6 +970,7 @@
     },
     {
       "id": "area",
+      "branch": "architecture",
       "n": 7,
       "kind": "numberFlags",
       "unit": "unit.m2",
@@ -201,6 +985,7 @@
     },
     {
       "id": "floors",
+      "branch": "architecture",
       "n": 8,
       "kind": "counter",
       "min": 1,
@@ -211,6 +996,7 @@
     },
     {
       "id": "rooms",
+      "branch": "architecture",
       "n": 9,
       "kind": "rooms",
       "byType": true,
@@ -218,17 +1004,20 @@
     },
     {
       "id": "typeA",
+      "branch": "architecture",
       "n": 10,
       "byType": true
     },
     {
       "id": "typeB",
+      "branch": "architecture",
       "n": 11,
       "byType": true,
       "optional": true
     },
     {
       "id": "bathrooms",
+      "branch": "architecture",
       "n": 12,
       "kind": "counter",
       "min": 0,
@@ -244,6 +1033,7 @@
     },
     {
       "id": "roof",
+      "branch": "architecture",
       "n": 13,
       "kind": "choice",
       "auto": true,
@@ -277,6 +1067,7 @@
     },
     {
       "id": "windows",
+      "branch": "architecture",
       "n": 14,
       "kind": "choice",
       "auto": true,
@@ -302,6 +1093,7 @@
     },
     {
       "id": "garage",
+      "branch": "architecture",
       "n": 15,
       "kind": "choice",
       "auto": true,
@@ -331,6 +1123,7 @@
     },
     {
       "id": "pool",
+      "branch": "architecture",
       "n": 16,
       "kind": "choice",
       "auto": true,
@@ -363,6 +1156,7 @@
     },
     {
       "id": "terrace",
+      "branch": "architecture",
       "n": 17,
       "kind": "choice",
       "auto": true,
@@ -396,6 +1190,7 @@
     },
     {
       "id": "parking",
+      "branch": "architecture",
       "n": 15,
       "kind": "choice",
       "auto": true,
@@ -431,6 +1226,7 @@
     },
     {
       "id": "parkingSpaces",
+      "branch": "architecture",
       "kind": "number",
       "title": "q.parkingSpaces.title",
       "showIf": {
@@ -443,6 +1239,7 @@
     },
     {
       "id": "payment",
+      "branch": "architecture",
       "n": 22,
       "kind": "choice",
       "auto": false,
@@ -466,6 +1263,14 @@
       ]
     }
   ],
+  "branchFields": {
+    "architecture": [
+      "package"
+    ],
+    "interior": [
+      "interiorPackage"
+    ]
+  },
   "result": {
     "packages": {
       "title": "result.package.title",
@@ -944,5 +1749,46 @@
     "syunik",
     "vayotsDzor",
     "tavush"
-  ]
+  ],
+  "interior": {
+    "_comment": "Interior result page (STAGE 5). No prices here: the estimate comes from the server (action=quote).",
+    "core": [
+      "i.inc.consultation",
+      "i.inc.measurements",
+      "i.inc.zoning",
+      "i.inc.furnishing",
+      "i.inc.modeling",
+      "i.inc.rendering"
+    ],
+    "packages": [
+      {
+        "value": "i1",
+        "label": "i.pkg.i1",
+        "extra": []
+      },
+      {
+        "value": "i2",
+        "label": "i.pkg.i2",
+        "extra": [
+          "i.inc.electrical"
+        ]
+      },
+      {
+        "value": "i3",
+        "label": "i.pkg.i3",
+        "extra": [
+          "i.inc.drawings"
+        ]
+      },
+      {
+        "value": "i4",
+        "label": "i.pkg.i4",
+        "extra": [
+          "i.inc.drawingsI4",
+          "i.inc.render360",
+          "i.inc.supervision"
+        ]
+      }
+    ]
+  }
 }

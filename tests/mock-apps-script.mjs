@@ -4,6 +4,9 @@
 // with Access-Control-Allow-Origin: *, and no answer to CORS preflight (OPTIONS).
 //
 // Usage: node tests/mock-apps-script.mjs [port]   → endpoint http://localhost:<port>/exec
+// Interior estimates need the private Interior.gs, which is not in this repository: pass its path
+// in INTERIOR_GS (INTERIOR_GS=/path/to/Interior.gs node tests/mock-apps-script.mjs). Tests pass
+// their own made-up stand-in instead (env.extraGs).
 import http from 'node:http';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
@@ -18,8 +21,13 @@ export function loadCodeGs(env) {
     return pattern.replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute);
   };
   const sheetRows = env.sheetRows;
+  // one sheet stands in for every tab; renaming a tab (the interior tab when its columns change)
+  // is recorded in env.renamedSheets and starts it empty, like the new tab the script then creates
   const sheet = {
     getLastRow: () => sheetRows.length,
+    getLastColumn: () => (sheetRows[0] || []).length,
+    getRange: (row, col, rows, cols) => ({ getValues: () => sheetRows.slice(row - 1, row - 1 + rows).map((r) => r.slice(col - 1, col - 1 + cols)) }),
+    setName: (name) => { (env.renamedSheets ||= []).push(name); sheetRows.length = 0; },
     appendRow: (r) => sheetRows.push(r),
     setFrozenRows: () => {}
   };
@@ -45,11 +53,14 @@ export function loadCodeGs(env) {
   };
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox, { filename: 'Code.gs' });
+  // more files of the same Apps Script project, e.g. the private Interior.gs
+  for (const extra of env.extraGs || []) vm.runInContext(extra.code, sandbox, { filename: extra.name });
   return sandbox;
 }
 
-export function startMock(port = 8790) {
-  const env = { mails: [], sheetRows: [], log: [], mailFails: false, networkDown: false, preflights: 0, delayMs: 0 };
+// env.quoteFails: every quote is answered {"ok":false}; env.delayFor(body): delay in ms for one request.
+export function startMock(port = 8790, { extraGs = [] } = {}) {
+  const env = { mails: [], sheetRows: [], log: [], mailFails: false, networkDown: false, preflights: 0, delayMs: 0, extraGs, quoteFails: false, delayFor: null, quotes: 0 };
   const gs = loadCodeGs(env);
   const pending = new Map();
   let n = 0;
@@ -61,13 +72,18 @@ export function startMock(port = 8790) {
       let body = '';
       req.on('data', (c) => { body += c; });
       req.on('end', () => {
+        let parsed = null;
+        try { parsed = JSON.parse(body); } catch (e) { /* the real doPost answers this */ }
+        const isQuote = !!parsed && parsed.action === 'quote';
+        if (isQuote) env.quotes += 1;
         setTimeout(() => {
-          const out = gs.doPost({ postData: { contents: body, type: req.headers['content-type'] } });
+          const content = isQuote && env.quoteFails ? '{"ok":false}'
+            : gs.doPost({ postData: { contents: body, type: req.headers['content-type'] } }).getContent();
           const key = String(++n);
-          pending.set(key, out.getContent());
+          pending.set(key, content);
           res.writeHead(302, { Location: `/echo?k=${key}`, 'Access-Control-Allow-Origin': '*' });
           res.end();
-        }, env.delayMs);
+        }, env.delayFor ? env.delayFor(parsed) : env.delayMs);
       });
       return;
     }
@@ -82,12 +98,14 @@ export function startMock(port = 8790) {
     }
     res.writeHead(404); res.end();
   });
-  return new Promise((resolve) => server.listen(port, () => resolve({ server, env, endpoint: `http://localhost:${port}/exec` })));
+  // gs: the Apps Script global scope, so a test can change a variable of a stand-in file
+  return new Promise((resolve) => server.listen(port, () => resolve({ server, env, gs, endpoint: `http://localhost:${port}/exec` })));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.argv[2]) || 8790;
-  startMock(port).then(({ endpoint, env }) => {
+  const extraGs = process.env.INTERIOR_GS ? [{ name: 'Interior.gs', code: readFileSync(process.env.INTERIOR_GS, 'utf8') }] : [];
+  startMock(port, { extraGs }).then(({ endpoint, env }) => {
     console.log(`Mock Apps Script at ${endpoint}`);
     setInterval(() => {
       while (env.mails.length) {

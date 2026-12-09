@@ -21,8 +21,10 @@ A one-question-per-screen questionnaire for visitors from an Instagram ad. It sh
 | `js/flow.js` | Navigation and branching logic |
 | `js/submit.js` | Builds the request (Armenian email text) and sends it |
 | `js/ui.js`, `js/result.js`, `js/contact.js` | Screens |
+| `js/quote.js`, `js/interior-result.js`, `js/interior-submit.js` | Interior: asks the Apps Script for the estimate, result page, request |
 | `apps-script/` | The Google Apps Script that emails you; see its [README](apps-script/README.md) |
 | `docs/translations-review.md` | All texts in three languages, side by side |
+| `docs/interior-deploy.md` | Interior release: order, steps, checks and rollback |
 | `tests/` | Automated tests |
 
 ---
@@ -94,11 +96,37 @@ Everything is in `content/questions.json`:
   Conditions: `eq`, `ne`, `in`, `notIn`, combined with `all`, `any`, `not`.
   Example: the pool screen has `{ "path": "type", "in": ["house", "hotel"] }`, so only
   Առանձնատուն and Հյուրանոց see it.
+- **`branch`**: the first screen (`service`) chooses the service: `architecture` or `interior`.
+  A screen with `"branch": "architecture"` appears only on that path. Answers of the other branch
+  stay saved (switching back restores them) but are never used for the price, the gift or the
+  request. `branchFields` lists answers kept on the result page (e.g. `package`) that belong to
+  one branch. Interior: the questions for the chosen type of space (01 `spaceType`; a question is
+  left out with `showIf`, e.g. no purpose for "Այլ", no dedicated areas for a shop, the number of
+  visitors only for a café), then `interiorPayment` (the payment screen with the
+  same options, stored separately) and the interior result page (`js/interior-result.js`): four
+  packages from `interior` in `questions.json` (names and included services only), and the
+  estimate asked from the Apps Script (`js/quote.js`, `"action": "quote"`). No interior price is
+  calculated or stored in the site. Interior answer ids never repeat architecture ids
+  (e.g. `interiorPriorities`).
+- **`area`** kind: m² with up to two decimals (70,5 or 70.5); invalid input shows `error`.
+- **`variants`**: a screen whose options, title or kind depend on earlier answers. The interior
+  questions use it for the type of space: 02 purpose (homes, office, café; a shop writes its kind in a
+  text field), 05 the number of people (staff for a shop or a café), 10 dedicated areas and 11
+  technical requirements. Each variant has a `key`, a `showIf` (the last one is the default) and
+  the fields it replaces (`options`, `title`, `kind`, `label`, `example`). The answer is stored per
+  variant (`purpose@office`), so changing the type of space starts that question afresh.
+  `"required": true` on a `rooms` screen needs at least one room.
+- **`extra`**: an optional note field under the answer, shown when its `showIf` holds, stored as
+  `<id>:extra` (children's ages for an apartment or a house, items to keep).
+- **`max`** with **`hint`**: e.g. at most two styles. Options with `"exclusive": true` ("Չկան",
+  "Դեռ չգիտեմ") stay selectable and clear the others.
 - **`types`**: per building type, the room groups for screen 9 (`rooms.groups[].items`), and the
   questions for screen 10 (`typeA`) and 11 (`typeB`). Every room id needs a `room.<id>` text in the
   three language files. Leave `rooms`, `typeA` or `typeB` out of a type to drop that question for it
   (Առանձնատուն has no `typeB`; Այլ has only `typeB`).
-- An option with `"accent": true` is drawn as a filled, highlighted button (Առանձնատուն on screen 1).
+- An option with `"accent": true` is drawn as a filled button in the accent colour (Առանձնատուն on the
+  building-type screen, Ճարտարապետական նախագծում on the service screen); `"dark": true` draws it black
+  with white text (Ինտերիերի դիզայն).
 - **`result.giftTypes`**: building types that get the gift block (only `house`).
 - **`regions`**: the province list (texts `region.<id>`).
 

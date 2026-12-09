@@ -95,6 +95,19 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
 .option-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
 .option-accent .option-note { color: rgba(255, 255, 255, .85); }
 .option-accent.is-selected { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px #fff; }
+.option-accent:hover { border-color: var(--accent); background: #26444f; }
+/* black option with white text (service screen: Ինտերիերի դիզայն) */
+.option-dark { background: #111214; border-color: #111214; color: #fff; }
+.option-dark:hover { border-color: #111214; background: #2a2b2e; }
+.option-dark .option-note { color: rgba(255, 255, 255, .8); }
+.option-dark.is-selected { background: #111214; box-shadow: 0 0 0 3px #d9dadc, inset 0 0 0 1px #fff; }
+/* service screen: two large panels under the question (architecture, then interior) */
+[data-screen="service"] .options { gap: 14px; margin-top: 8px; }
+[data-screen="service"] .option {
+  min-height: clamp(150px, 30vh, 280px); padding: 24px;
+  align-items: center; justify-content: center; text-align: center; border-radius: 20px;
+}
+[data-screen="service"] .option-label { font-size: clamp(19px, 2.4vw + 10px, 24px); font-weight: 600; line-height: 1.25; }
 .call-us { margin: 0; color: var(--muted); }
 .call-us a { color: var(--accent); font-weight: 600; white-space: nowrap; text-underline-offset: 3px; }
 .option-multi { flex-direction: row; align-items: center; gap: 12px; }
