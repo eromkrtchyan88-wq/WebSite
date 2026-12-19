@@ -1,13 +1,28 @@
-// Saved progress (localStorage), UTM parameters and device type.
+// Unfinished answers, kept only in the visitor's browser (localStorage) and never sent anywhere.
+// They are cleared once they are older than maxAgeMs (counted from the last change).
 
-export function loadState(storageKey) {
+// Old fields from earlier versions (contact details, ad labels, request ids): never kept.
+const DROPPED = ['utm', 'estimateIds', 'confirmGift', 'requestId', 'showRequestId'];
+
+export function isExpired(data, maxAgeMs, now = Date.now()) {
+  const at = data && Date.parse(data.updatedAt);
+  return !Number.isFinite(at) || now - at > maxAgeMs || at - now > maxAgeMs;
+}
+
+export function loadState(storageKey, maxAgeMs, now = Date.now()) {
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    if (!data || typeof data !== 'object' || typeof data.answers !== 'object') return null;
+    if (!data || typeof data !== 'object' || !data.answers || typeof data.answers !== 'object' || isExpired(data, maxAgeMs, now)) {
+      window.localStorage.removeItem(storageKey);
+      return null;
+    }
+    for (const k of DROPPED) delete data[k];
+    delete data.answers.contact;
     return data;
   } catch (e) {
+    clearState(storageKey);
     return null;
   }
 }
@@ -28,26 +43,17 @@ export function clearState(storageKey) {
   }
 }
 
-const UTM_KEYS = ['utm_source', 'utm_campaign', 'utm_content'];
-
-// Returns the UTM values from a query string, or null if none is present.
-export function readUtm(search) {
-  const params = new URLSearchParams(search || '');
-  const utm = {};
-  let found = false;
-  for (const k of UTM_KEYS) {
-    const v = params.get(k);
-    if (v) {
-      utm[k] = v.slice(0, 200);
-      found = true;
+// Removes progress saved by earlier versions under other keys (e.g. private test copies).
+export function clearOldKeys(storageKey) {
+  try {
+    const ls = window.localStorage;
+    const old = [];
+    for (let i = 0; i < ls.length; i += 1) {
+      const k = ls.key(i);
+      if (k && k !== storageKey && k.startsWith('design-questionnaire.')) old.push(k);
     }
+    old.forEach((k) => ls.removeItem(k));
+  } catch (e) {
+    /* ignore */
   }
-  return found ? utm : null;
-}
-
-export function detectDevice(nav) {
-  const ua = (nav && nav.userAgent) || '';
-  const mobile = /Android|iPhone|iPod|Mobile|Instagram|FBAN|FBAV/i.test(ua) ||
-    (/iPad|Macintosh/.test(ua) && nav.maxTouchPoints > 1);
-  return mobile ? 'mobile' : 'desktop';
 }

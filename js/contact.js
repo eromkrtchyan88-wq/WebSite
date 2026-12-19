@@ -1,143 +1,107 @@
-// Contact screen (one method + one matching field) and confirmation screen.
+// Result page, bottom: "Copy answers" and the contact links (call, WhatsApp, Viber, email).
+// Nothing is sent from the site: copying happens only when the visitor taps the button, and the
+// links only open the visitor's own phone, messenger or mail app.
 import { h } from './ui.js';
-import { METHODS, PHONE_METHODS, validateContact } from './validate.js';
-import { formatFee } from './result.js';
+import { buildCopyText } from './copy-text.js';
 
-export const DEFAULT_CODE = '+374';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export function getContact(answers) {
-  return { method: null, code: DEFAULT_CODE, phone: '', email: '', ...(answers.contact || {}) };
+// Monochrome line icons (24 × 24, currentColor).
+const ICONS = {
+  call: ['M6.6 3.5h2.6l1.4 4.1-2 1.4a12 12 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z'],
+  whatsapp: [
+    'M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.3 20.7l4.4-1.1A8.8 8.8 0 1 0 12 3.2z',
+    'M9.3 7.9h1.2l.9 2.1-.9.9a5.6 5.6 0 0 0 2.5 2.5l.9-.9 2.1.9v1.2a1 1 0 0 1-1.1 1A6.8 6.8 0 0 1 8.3 9a1 1 0 0 1 1-1.1z'
+  ],
+  viber: [
+    'M12 3c-4.9 0-8 1.6-8 7.2 0 3.5 1.2 5.4 3.4 6.4v3.9l3-2.9h1.6c4.9 0 8-1.6 8-7.4S16.9 3 12 3z',
+    'M9.2 7.4h1.1l.8 1.9-.8.8a5 5 0 0 0 2.2 2.2l.8-.8 1.9.8v1.1a.9.9 0 0 1-1 .9 6 6 0 0 1-5.9-5.9.9.9 0 0 1 .9-1z',
+    'M13.3 6.6a3.6 3.6 0 0 1 3.1 3.1', 'M13.1 8.3a1.8 1.8 0 0 1 1.6 1.6'
+  ],
+  email: ['M3.5 5.5h17v13h-17z', 'M3.8 6l8.2 6.6L20.2 6']
+};
+
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'contact-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const d of ICONS[name]) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
 }
 
-export function renderContact(ctx) {
-  const { t } = ctx;
-  const get = () => getContact(ctx.answers);
-  const c = get();
-  const update = (patch) => ctx.set('contact', { ...get(), ...patch });
-  const showErrors = !!ctx.view.attempted;
-  const check = validateContact(c);
+const digits = (s) => String(s || '').replace(/\D/g, '');
+const intl = (s) => '+' + digits(s);
 
-  const methods = h('div', { class: 'options options-grid', role: 'group', 'aria-labelledby': 'q-title' },
-    METHODS.map((m) => {
-      const on = c.method === m;
-      return h('button', {
-        type: 'button', class: 'option option-compact' + (on ? ' is-selected' : ''), 'aria-pressed': String(on),
-        'data-method': m,
-        onclick: () => {
-          if (get().method === m) return;
-          update({ method: m });
-          ctx.view.attempted = false;
-          ctx.view.failed = false;
-          ctx.rerender({ keepScroll: true, focus: m === 'email' ? '#email' : '#phone' });
-        }
-      }, h('span', { class: 'option-label' }, t('contact.method.' + m)));
-    }));
+// The four links, in this order; a link without its contact detail in config.js is left out.
+export function contactLinks(contacts = {}) {
+  return [
+    contacts.phone && { id: 'call', label: 'reach.call', href: 'tel:' + intl(contacts.phone) },
+    contacts.whatsapp && { id: 'whatsapp', label: 'reach.whatsapp', href: 'https://wa.me/' + digits(contacts.whatsapp) },
+    contacts.viber && { id: 'viber', label: 'reach.viber', href: 'viber://chat?number=' + encodeURIComponent(intl(contacts.viber)) },
+    contacts.email && { id: 'email', label: 'reach.email', href: 'mailto:' + String(contacts.email).trim() }
+  ].filter(Boolean);
+}
 
-  let field = null;
-  let errorEl = null;
-  // after a failed attempt, the error disappears as soon as the value becomes valid
-  const live = (inputs) => {
-    if (!ctx.view.attempted || !errorEl) return;
-    const ok = validateContact(get()).ok;
-    errorEl.hidden = ok;
-    inputs.forEach((i) => (ok ? i.removeAttribute('aria-invalid') : i.setAttribute('aria-invalid', 'true')));
-  };
-  if (c.method && PHONE_METHODS.includes(c.method)) {
-    const invalid = showErrors && !check.ok;
-    errorEl = invalid ? h('p', { class: 'field-error', id: 'contact-error' }, t('contact.errPhone')) : null;
-    const code = h('input', {
-      id: 'code', type: 'tel', inputmode: 'tel', class: 'input input-code', maxlength: '6', autocomplete: 'tel-country-code',
-      'aria-label': t('contact.countryCode'), value: c.code, 'aria-invalid': invalid && !/^\+?\d{1,4}$/.test(String(c.code).trim()) ? 'true' : null
-    });
-    const phone = h('input', {
-      id: 'phone', type: 'tel', inputmode: 'tel', class: 'input', maxlength: '20', autocomplete: 'tel-national',
-      'aria-invalid': invalid ? 'true' : null, 'aria-describedby': invalid ? 'contact-error' : null, value: c.phone
-    });
-    code.addEventListener('input', () => { update({ code: code.value }); live([phone]); });
-    phone.addEventListener('input', () => { update({ phone: phone.value }); live([phone]); });
-    const phones = c.method === 'call' ? (ctx.config.phones || []).filter((p) => String(p).trim()) : [];
-    const callUs = phones.length
-      ? h('p', { class: 'call-us', id: 'call-us' }, t('contact.callUs'), ' ',
-          phones.map((p, i) => [i ? ', ' : null, h('a', { href: 'tel:' + String(p).replace(/[^\d+]/g, '') }, String(p).trim())]))
-      : null;
-    field = h('div', { class: 'stack' },
-      h('label', { class: 'field-label', for: 'phone' }, t('contact.phone')),
-      h('div', { class: 'phone-row' }, code, phone),
-      errorEl,
-      callUs);
-  } else if (c.method === 'email') {
-    const invalid = showErrors && !check.ok;
-    errorEl = invalid ? h('p', { class: 'field-error', id: 'contact-error' }, t('contact.errEmail')) : null;
-    const email = h('input', {
-      id: 'email', type: 'email', inputmode: 'email', class: 'input', maxlength: '254', autocomplete: 'email',
-      autocapitalize: 'off', spellcheck: 'false',
-      'aria-invalid': invalid ? 'true' : null, 'aria-describedby': invalid ? 'contact-error' : null, value: c.email
-    });
-    email.addEventListener('input', () => { update({ email: email.value }); live([email]); });
-    field = h('div', { class: 'stack' }, h('label', { class: 'field-label', for: 'email' }, t('contact.email')), email, errorEl);
+// Copies text to the clipboard. Falls back to a hidden text field for in-app browsers.
+export async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {
+    /* fall back below */
   }
+  const area = h('textarea', { readonly: true, class: 'copy-buffer', 'aria-hidden': 'true', tabindex: '-1' });
+  area.value = text;
+  document.body.append(area);
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  area.remove();
+  return ok;
+}
 
-  // Honeypot: invisible to people, bots tend to fill it. The server rejects requests where it is filled.
-  const honeypot = h('div', { class: 'hp', 'aria-hidden': 'true' },
-    h('label', { for: 'website' }, 'Website'),
-    h('input', { id: 'website', name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off', value: ctx.view.honeypot || '' }));
-  honeypot.querySelector('input').addEventListener('input', (e) => { ctx.view.honeypot = e.target.value; });
-
-  const sending = !!ctx.view.sending;
-  // interior: the server's estimate changed since the result page; send only after confirmation
-  const revised = ctx.view.revised;
-  const revisedBox = revised
-    ? h('div', { class: 'confirm-box', role: 'alert', id: 'revised' },
-        h('p', null, t('i.revised.title')),
-        h('p', { class: 'fee', id: 'revised-fee' }, revised.totalMax
-          ? t('i.result.range', { total: formatFee(revised.total), totalMax: formatFee(revised.totalMax) })
-          : t('i.result.total', { total: formatFee(revised.total) })),
-        h('p', null, t('i.revised.question')),
-        h('div', { class: 'confirm-actions' },
-          h('button', { type: 'button', class: 'btn btn-primary', id: 'confirm-revised', onclick: () => ctx.confirmRevised() }, t('i.revised.send'))))
-    : null;
-  const submitBtn = revised ? null : ctx.view.failed
-    ? h('button', { type: 'submit', class: 'btn btn-primary btn-block' + (sending ? ' is-busy' : ''), id: 'retry', disabled: sending, 'aria-busy': String(sending) }, t('contact.retry'))
-    : h('button', { type: 'submit', class: 'btn btn-primary btn-block' + (sending ? ' is-busy' : ''), id: 'submit', disabled: sending || !c.method, 'aria-busy': String(sending) }, t('contact.send'));
-
-  return h('form', {
-    class: 'screen', 'data-screen': 'contact', novalidate: true, 'aria-labelledby': 'q-title',
-    onsubmit: (e) => {
-      e.preventDefault();
-      if (ctx.view.sending) return;
-      const result = validateContact(get());
-      if (!result.ok) {
-        ctx.view.attempted = true;
-        ctx.rerender({ keepScroll: true, focus: get().method === 'email' ? '#email' : '#phone' });
+// enabled: false before a package (and so a price) is chosen.
+export function renderReach(ctx, { enabled }) {
+  const { t } = ctx;
+  const label = h('span', null, t('reach.copy'));
+  const status = h('p', { class: 'sr-only', role: 'status', id: 'copy-status' });
+  let timer = null;
+  const copyBtn = h('button', {
+    type: 'button', class: 'btn btn-primary btn-block', id: 'copy', disabled: !enabled,
+    onclick: async () => {
+      const text = buildCopyText(ctx.content, ctx.answers, t, ctx.lang);
+      const ok = await copyText(text);
+      if (ok) {
+        label.textContent = t('reach.copied');
+        status.textContent = t('reach.copied');
+        clearTimeout(timer);
+        timer = setTimeout(() => { label.textContent = t('reach.copy'); status.textContent = ''; }, 2500);
         return;
       }
-      ctx.submit(result.value, ctx.view.honeypot || '');
+      // copying is blocked: show the text selected, so it can be copied by hand
+      let area = document.getElementById('copy-fallback');
+      if (!area) {
+        area = h('textarea', { id: 'copy-fallback', class: 'input copy-fallback', readonly: true, rows: '8', 'aria-label': t('reach.copy') });
+        copyBtn.after(area);
+      }
+      area.value = text;
+      area.focus();
+      area.select();
     }
-  },
-  h('div', { class: 'question-heading' },
-    h('h1', { id: 'q-title', tabindex: '-1' }, t('contact.title')),
-    h('p', { class: 'subtitle' }, t('contact.subtitle'))),
-  h('div', { class: 'body stack-lg' }, methods, field, honeypot),
-  h('p', { class: 'privacy' }, t('contact.privacy')),
-  ctx.view.failed ? h('div', { class: 'send-error', role: 'alert', id: 'send-error' }, t('contact.failed')) : null,
-  revisedBox,
-  h('p', { class: 'sr-only', role: 'status' }, sending ? t('contact.sending') : ''),
-  h('div', { class: 'result-actions' },
-    submitBtn,
-    h('button', { type: 'button', class: 'btn btn-ghost btn-block', disabled: sending, onclick: () => ctx.goTo('result') }, t('nav.back'))));
-}
+  }, label);
 
-export function renderConfirm(ctx) {
-  const { t } = ctx;
-  const gift = !!ctx.getState().confirmGift;
-  return h('section', { class: 'screen confirm', 'data-screen': 'confirm', 'aria-labelledby': 'q-title' },
-    h('div', { class: 'question-heading' },
-      h('div', { class: 'confirm-mark', 'aria-hidden': 'true' }, '✓'),
-      h('h1', { id: 'q-title', tabindex: '-1' }, t('confirm.title')),
-      gift ? h('p', { class: 'subtitle' }, t('gift.note')) : null,
-      ctx.getState().showRequestId && ctx.getState().requestId
-        ? h('p', { class: 'subtitle', id: 'request-id' }, t('confirm.requestId', { id: ctx.getState().requestId })) : null),
-    h('div', { class: 'result-actions' },
-      h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'home', onclick: () => ctx.goHome() }, t('confirm.home')),
-      h('button', { type: 'button', class: 'btn btn-ghost btn-block', id: 'new-request', onclick: () => ctx.restart() }, t('confirm.new'))));
+  const links = h('div', { class: 'contact-links', id: 'contact-links' },
+    contactLinks(ctx.config.contacts).map((l) => h('a', { class: 'option contact-link', href: l.href, 'data-contact': l.id },
+      icon(l.id), h('span', { class: 'option-label' }, t(l.label)))));
+
+  return h('div', { class: 'reach' }, copyBtn, status, links);
 }

@@ -5,7 +5,6 @@ import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { startStatic } from '../serve.mjs';
-import { startMock } from '../mock-apps-script.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -19,27 +18,6 @@ const SHOTS = shotsIdx > -1 ? process.argv[shotsIdx + 1] : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const PORT = 8765;
-// Made-up interior estimates for these tests only (area × 1000 / 2000 / 3000–4000 / 5000–6000).
-// The real rates are private and never in this repository.
-const FAKE_INTERIOR_GS = `function quoteInterior_(d) {
-  var a = Number(String(d.areaM2).replace(',', '.'));
-  if (!(a > 0)) return { ok: false, error: 'areaM2' };
-  var r = { i1: [1000], i2: [2000], i3: [3000, 4000], i4: [5000, 6000] }[d.package];
-  if (!r) return { ok: false, error: 'package' };
-  return { ok: true, total: Math.round(a * r[0]) + FAKE_BUMP, totalMax: r[1] ? Math.round(a * r[1]) + FAKE_BUMP : null, currency: 'AMD', pricingVersion: 'fake' };
-}
-var FAKE_BUMP = 0;
-// checks the price like the real file, then "emails" the request as JSON
-function submitInterior_(d) {
-  if (d.website) return { ok: false, error: 'invalid' };
-  var q = quoteInterior_(d);
-  if (!q.ok || contactProblem_(d)) return { ok: false, error: 'invalid' };
-  if (q.total !== d.total || q.totalMax !== d.totalMax || q.pricingVersion !== d.pricingVersion) {
-    return { ok: false, error: 'priceChanged', total: q.total, totalMax: q.totalMax, currency: 'AMD', pricingVersion: q.pricingVersion };
-  }
-  MailApp.sendEmail({ to: 'test', subject: 'TEST interior', body: JSON.stringify(d) });
-  return { ok: true, id: makeId_(new Date()) };
-}`;
 const BASE = `http://localhost:${PORT}/`;
 
 function helpers(page, log) {
@@ -113,14 +91,14 @@ async function pickPackage(page, value) {
 // Checks the one number, and that the gift appears only for "house".
 async function checkResult(page, { fee, max, from = false, gift, pkg = 'architecture' }) {
   assert.equal(await page.textContent('h1'), t('result.package.title'));
-  assert.ok(await page.locator('#send').isDisabled(), 'send needs a package');
+  assert.ok(await page.locator('#copy').isDisabled(), 'copy needs a package');
   assert.equal(await page.textContent('#fee-box'), t('result.package.hint'));
   await pickPackage(page, pkg);
   const expected = max
     ? t('result.feeBetween').replace('{fee}', fmt(fee)).replace('{max}', fmt(max))
     : (from ? t('result.feeFrom') : t('result.fee')).replace('{fee}', fmt(fee));
   assert.equal(await page.textContent('#fee'), expected);
-  assert.ok(!(await page.locator('#send').isDisabled()));
+  assert.ok(!(await page.locator('#copy').isDisabled()));
   const body = await page.textContent('main');
   assert.equal(body.includes(t('result.giftTitle')), gift, 'gift block visibility');
   assert.equal(await page.locator('#gift-included').count(), gift ? 1 : 0);
@@ -196,6 +174,7 @@ async function run(browser, name, fn) {
   const context = await browser.newContext(DESKTOP
     ? { viewport: { width: 1280, height: 800 } }
     : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -206,20 +185,14 @@ async function run(browser, name, fn) {
   const log = [];
   const H = helpers(page, log);
   try {
-    // never reach the real Apps Script from tests (it would email the owner)
-    await page.route(/script\.google(usercontent)?\.com/, (route) => { errors.push('real Apps Script contacted'); return route.abort(); });
-    // point the site at the local mock Apps Script (another port = cross-origin, like Google)
-    await page.route('**/js/config.js', async (route) => {
-      const res = await route.fetch();
-      const body = (await res.text()).replace(/endpoint: '[^']*'/, `endpoint: '${MOCK.endpoint}'`)
-        .replace(/phones: \[[^\]]*\]/, `phones: ['+374 77 111111', '+374 99 222222']`);
-      await route.fulfill({ response: res, body });
-    });
-    MOCK.env.mailFails = false; MOCK.env.networkDown = false; MOCK.env.delayMs = 0; MOCK.env.mails.length = 0;
-    MOCK.env.quoteFails = false; MOCK.env.delayFor = null; MOCK.env.quotes = 0; MOCK.gs.FAKE_BUMP = 0;
+    // the site must never contact another host (no Apps Script, no analytics, no fonts)
+    const requests = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await page.route((url) => url.hostname !== 'localhost', (route) => { errors.push('external request: ' + route.request().url()); return route.abort(); });
     await page.goto(BASE + '?utm_source=instagram&utm_campaign=test&utm_content=post1');
     await fn(H, page, log);
     assert.deepEqual(errors, []);
+    assert.deepEqual(requests.filter((u) => !u.startsWith(BASE)), [], 'only the site’s own files were loaded');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.ok(!overflow, 'no horizontal overflow');
     console.log(`ok   ${name}\n     ${log.join(' → ')}`);
@@ -254,12 +227,10 @@ const READY = {
 
 async function openResult(page, H, answers) {
   await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
-    v: 1, lang: 'hy', screen: 'result', answers: a, utm: { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' }
+    v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'result', answers: a
   })), answers);
   await page.reload();
   await H.expectScreen('result');
-  await page.click('#send');
-  await H.expectScreen('contact');
 }
 
 const INTERIOR = {
@@ -271,7 +242,7 @@ const INTERIOR = {
 
 async function openInterior(page, H, extra = {}) {
   await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
-    v: 1, lang: 'hy', screen: 'result', answers: a, utm: {}
+    v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'result', answers: a
   })), { ...INTERIOR, ...extra });
   await page.reload();
   await H.expectScreen('result');
@@ -392,7 +363,6 @@ const scenarios = [
     assert.equal(await page.textContent('h1'), t('i.result.title'));
     const body = await page.textContent('main');
     assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')), 'no architecture price, no gift');
-    assert.equal(MOCK.env.mails.length, 0, 'nothing sent');
     const s = await stored(page);
     assert.equal(s.answers.areaM2, 70.5);
     assert.equal(s.answers['purpose@home'], 'residence');
@@ -502,7 +472,7 @@ const scenarios = [
   }],
   ['old saved session without service resumes in architecture', async (H, page) => {
     await page.evaluate(() => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
-      v: 1, lang: 'hy', screen: 'land', answers: { type: 'house', land: { value: 700, flag: null } }, utm: {}
+      v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'land', answers: { type: 'house', land: { value: 700, flag: null } }, utm: {}
     })));
     await page.reload();
     await H.expectScreen('land');
@@ -513,21 +483,23 @@ const scenarios = [
   ['interior result: packages, single total, range, included list, notices, no architecture prices', async (H, page) => {
     await openInterior(page, H);
     assert.equal(await page.textContent('#fee-box'), t('i.result.hint'));
-    assert.ok(await page.locator('#send').isDisabled(), 'no package yet');
+    assert.ok(await page.locator('#copy').isDisabled(), 'no package yet');
     assert.equal(await page.locator('[data-package]').count(), 4);
     assert.deepEqual(await page.$$eval('[data-package] .option-label', (els) => els.map((e) => e.textContent)),
       ['i1', 'i2', 'i3', 'i4'].map((p) => t('i.pkg.' + p)));
-    assert.equal(MOCK.env.quotes, 0, 'no quote before a package is chosen');
     await page.click('[data-package="i2"]');
-    await page.waitForSelector('#fee');
-    assert.equal(await page.textContent('#fee'), t('i.result.total').replace('{total}', fmt(141000)));
-    assert.ok(!(await page.locator('#send').isDisabled()));
+    // calculated in the browser: shown at once, no loading state
+    assert.equal(await page.textContent('#fee'), t('i.result.total').replace('{total}', fmt(809000)));
+    assert.ok(!(await page.locator('#copy').isDisabled()));
     await page.click('#interior-included summary');
     assert.deepEqual(await page.$$eval('#interior-included li', (els) => els.map((e) => e.textContent)),
       ['consultation', 'measurements', 'zoning', 'furnishing', 'modeling', 'rendering', 'electrical'].map((k) => t('i.inc.' + k)));
+    await page.click('[data-package="i1"]');
+    assert.equal(await page.getAttribute('#fee', 'data-total'), '625000');
+    await page.click('[data-package="i3"]');
+    assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(1410000)).replace('{totalMax}', fmt(2468000)));
     await page.click('[data-package="i4"]');
-    await page.waitForSelector('#fee[data-total="352500"]');
-    assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(352500)).replace('{totalMax}', fmt(423000)));
+    assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(2115000)).replace('{totalMax}', fmt(3525000)));
     assert.equal(await page.locator('#interior-included li').count(), 9, 'list stays open and follows the package');
     const body = await page.textContent('main');
     assert.ok(body.includes(t('i.result.revisions')) && body.includes(t('i.result.final')));
@@ -535,70 +507,29 @@ const scenarios = [
     assert.ok(body.includes(t('i.result.package').replace('{package}', t('i.pkg.i4'))));
     assert.ok(body.includes(t('result.payment').replace('{payment}', t('q.payment.half.short'))));
     assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')) && !body.includes(t('result.package.hint')));
+    assert.ok(!/Math|pow|×|\* \d|rate/i.test(body), 'no formulas on the page');
+    assert.equal(await page.locator('input:not([type="hidden"])').count(), 0, 'no contact fields');
     await switchLang(page, 'EN');
-    await page.waitForSelector('#fee');
-    assert.equal(await page.textContent('#fee'), en['i.result.range'].replace('{total}', fmt(352500)).replace('{totalMax}', fmt(423000)));
+    assert.equal(await page.textContent('#fee'), en['i.result.range'].replace('{total}', fmt(2115000)).replace('{totalMax}', fmt(3525000)));
     await switchLang(page, 'ՀՅ');
     const s = await stored(page);
     assert.equal(s.answers.interiorPackage, 'i4');
-    assert.equal(JSON.stringify(s).includes('352500'), false, 'the price is not saved');
+    assert.equal(JSON.stringify(s).includes('2115000'), false, 'the price is not saved');
   }],
-  ['interior result: loading, error, retry, stale answers ignored', async (H, page) => {
-    MOCK.env.quoteFails = true;
-    await openInterior(page, H);
-    await page.click('[data-package="i1"]');
-    await page.waitForSelector('#quote-error');
-    assert.equal(await page.textContent('#quote-error'), t('i.result.error'));
-    assert.ok(await page.locator('#send').isDisabled(), 'no sending after an error');
-    MOCK.env.quoteFails = false;
-    MOCK.env.delayFor = (b) => (b && b.action === 'quote' ? 600 : 0);
-    await page.click('#retry');
-    assert.ok(await page.locator('#quote-loading').isVisible());
-    assert.ok(await page.locator('#send').isDisabled(), 'no sending while loading');
-    await page.waitForSelector('#fee');
-    assert.ok(!(await page.locator('#send').isDisabled()));
-    // a slow answer for i1 arrives after the quick one for i2: i2 stays
-    MOCK.env.delayFor = (b) => (b && b.package === 'i3' ? 1200 : 100);
-    await page.click('[data-package="i3"]');
-    await page.click('[data-package="i2"]');
-    await page.waitForSelector('#fee[data-total="141000"]');
-    const asked = MOCK.env.quotes;
-    // record every price the page shows while the slow answer arrives
-    await page.evaluate(() => {
-      window.__shown = [];
-      new MutationObserver(() => { const f = document.querySelector('#fee'); window.__shown.push(f ? f.dataset.total : null); })
-        .observe(document.body, { subtree: true, childList: true, characterData: true });
-    });
-    await page.waitForTimeout(1400);
-    assert.equal(await page.getAttribute('#fee', 'data-total'), '141000');
-    assert.deepEqual(await page.evaluate(() => window.__shown), [], 'the late answer changes nothing on the page');
-    assert.equal(MOCK.env.quotes, asked, 'and causes no new request');
-    assert.equal(await page.getAttribute('[data-package="i2"]', 'aria-pressed'), 'true');
-  }],
-  ['interior result: change area and payment, reload asks again, contact needs a fresh quote', async (H, page) => {
+  ['interior result: change area and payment; the price follows at once and after reload', async (H, page) => {
     await openInterior(page, H, { interiorPackage: 'i1' });
-    await page.waitForSelector('#fee[data-total="70500"]');
+    assert.equal(await page.getAttribute('#fee', 'data-total'), '625000');
     await page.click('#change-area'); await H.expectScreen('areaM2');
     assert.equal(await page.inputValue('#num'), '70,5');
     await H.type('#num', '80,25'); await H.next();
     await H.expectScreen('result');
-    await page.waitForSelector('#fee[data-total="80250"]');
+    assert.equal(await page.getAttribute('#fee', 'data-total'), '690000');
     await page.click('#change-payment'); await H.expectScreen('interiorPayment');
     await H.tap('q.payment.custom'); await H.btn(t('q.payment.see')).click();
     await H.expectScreen('result');
     assert.ok((await page.textContent('main')).includes(t('result.payment').replace('{payment}', t('q.payment.custom'))));
-    await page.waitForSelector('#fee');
-    const before = MOCK.env.quotes;
     await page.reload(); await H.expectScreen('result');
-    await page.waitForSelector('#fee[data-total="80250"]');
-    assert.equal(MOCK.env.quotes, before + 1, 'recalculated after reload');
-    await page.click('#send'); await H.expectScreen('contact');
-    assert.equal(await page.textContent('h1'), t('contact.title'));
-    assert.equal(MOCK.env.mails.length, 0);
-    await page.reload(); await H.expectScreen('result');
-    await page.waitForSelector('#fee');
-    await page.click('#send'); await H.expectScreen('contact');
-    await H.back(); await H.expectScreen('result');
+    assert.equal(await page.getAttribute('#fee', 'data-total'), '690000');
   }],
   ['interior result: start over asks first, then clears the answers', async (H, page) => {
     await openInterior(page, H, { interiorPackage: 'i3' });
@@ -609,94 +540,9 @@ const scenarios = [
     await H.expectScreen('service');
     assert.deepEqual((await stored(page)).answers, {});
   }],
-  ['interior request: contact, one request on double click, confirmation with its number', async (H, page) => {
-    await openInterior(page, H, { interiorPackage: 'i3', 'occupants@people:extra': '5 տարեկան', 'spaceType:text': 'stale', 'purpose@office': 'coworking' });
-    await page.waitForSelector('#fee');
-    await page.click('#send'); await H.expectScreen('contact');
-    assert.equal(await page.textContent('h1'), t('contact.title'));
-    await page.getByRole('button', { name: t('contact.method.whatsapp'), exact: true }).click();
-    await page.fill('#phone', '77 12');
-    await page.click('#submit');
-    assert.ok(await page.getByText(t('contact.errPhone')).isVisible());
-    assert.equal(MOCK.env.mails.length, 0);
-    await page.fill('#phone', '77 000000');
-    MOCK.env.delayMs = 400;
-    await page.click('#submit');
-    await page.click('#submit', { force: true, timeout: 1000 }).catch(() => {});
-    await H.expectScreen('confirm');
-    assert.equal(MOCK.env.mails.length, 1, 'one request');
-    const id = (await page.textContent('#request-id')).split('՝ ')[1];
-    assert.match(id, /^\d{8}-\d{4}-[A-Z2-9]{4}$/);
-    assert.ok(!(await page.textContent('main')).includes(t('gift.note')), 'no gift');
-    const d = JSON.parse(MOCK.env.mails[0].body);
-    assert.deepEqual(Object.keys(d).sort(), ['action', 'answers', 'areaM2', 'contact', 'device', 'lang', 'method', 'package', 'payment',
-      'pricingVersion', 'service', 'total', 'totalMax', 'utm', 'website'].sort());
-    assert.deepEqual([d.action, d.service, d.areaM2, d.package, d.payment, d.total, d.totalMax, d.method, d.contact],
-      ['submit', 'interior', '70.5', 'i3', 'half', 211500, 282000, 'whatsapp', '+374 77000000']);
-    assert.deepEqual(Object.keys(d.answers).filter((k) => !/Text$|children|Notes$/.test(k)),
-      ['spaceType', 'purpose', 'condition', 'occupants', 'visitors', 'layout', 'constraints', 'retained', 'functions', 'systems', 'style',
-        'priorities', 'fitoutBudget', 'deadline'], 'every answer but the area');
-    assert.equal(d.answers.areaM2, undefined, 'area stored once');
-    assert.equal(d.answers.spaceTypeText, null, 'stale text dropped');
-    assert.equal(d.answers.children, '5 տարեկան');
-    assert.equal(d.answers.purpose, 'residence', 'the apartment’s purpose, not the office one');
-    assert.deepEqual([d.answers.occupants, d.answers.visitors], [{ value: 3, flag: null }, null], 'no visitors for an apartment');
-    assert.deepEqual([d.answers.functions, d.answers.systems], [['none'], ['unknown']]);
-    assert.equal(d.answers.zones, undefined, 'no rooms question');
-    assert.deepEqual(d.utm, { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' });
-    assert.deepEqual((await stored(page)).answers, {}, 'answers cleared');
-    await page.reload(); await H.expectScreen('confirm');
-    await page.click('#new-request'); await H.expectScreen('service');
-  }],
-  ['interior request: send failure keeps everything, retry works', async (H, page) => {
-    await openInterior(page, H, { interiorPackage: 'i1', contact: { method: 'email', email: 'client@example.com' } });
-    await page.waitForSelector('#fee');
-    await page.click('#send'); await H.expectScreen('contact');
-    assert.equal(await page.inputValue('#email'), 'client@example.com');
-    MOCK.env.mailFails = true;
-    await page.click('#submit');
-    await page.waitForSelector('#send-error');
-    assert.equal(await page.textContent('#send-error'), t('contact.failed'));
-    assert.equal((await stored(page)).answers.interiorPackage, 'i1', 'answers kept');
-    MOCK.env.mailFails = false;
-    await page.click('#retry');
-    await H.expectScreen('confirm');
-    assert.equal(MOCK.env.mails.length, 1);
-  }],
-  ['interior request: a changed price is shown and sent only after confirmation', async (H, page) => {
-    await openInterior(page, H, { interiorPackage: 'i2' });
-    await page.waitForSelector('#fee[data-total="141000"]');
-    await page.click('#send'); await H.expectScreen('contact');
-    MOCK.gs.FAKE_BUMP = 500;
-    await page.getByRole('button', { name: t('contact.method.call'), exact: true }).click();
-    await page.fill('#phone', '99 000000');
-    await page.click('#submit');
-    await page.waitForSelector('#revised');
-    assert.equal(await page.textContent('#revised-fee'), t('i.result.total').replace('{total}', fmt(141500)));
-    assert.equal(await page.locator('#submit').count(), 0, 'no plain send while a new price waits');
-    assert.equal(MOCK.env.mails.length, 0, 'nothing sent at the new price yet');
-    await page.click('#confirm-revised');
-    await H.expectScreen('confirm');
-    assert.equal(MOCK.env.mails.length, 1);
-    assert.equal(JSON.parse(MOCK.env.mails[0].body).total, 141500);
-  }],
-  ['interior request in Russian: the confirmation follows the language', async (H, page) => {
-    await openInterior(page, H, { interiorPackage: 'i1' });
-    await switchLang(page, 'РУ');
-    await page.waitForSelector('#fee');
-    await page.click('#send'); await H.expectScreen('contact');
-    assert.equal(await page.textContent('h1'), ru['contact.title']);
-    await page.getByRole('button', { name: ru['contact.method.telegram'], exact: true }).click();
-    await page.fill('#phone', '77 000000');
-    await page.click('#submit');
-    await H.expectScreen('confirm');
-    assert.equal(await page.textContent('h1'), ru['confirm.title']);
-    assert.ok((await page.textContent('#request-id')).startsWith(ru['confirm.requestId'].split('{id}')[0]));
-    assert.equal(JSON.parse(MOCK.env.mails[0].body).lang, 'ru');
-  }],
   ['interior session with architecture answers never shows architecture prices', async (H, page) => {
     await page.evaluate(() => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
-      v: 1, lang: 'hy', screen: 'result', answers: { service: 'interior', type: 'house', package: 'architecture', payment: 'half' }, utm: {}
+      v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'result', answers: { service: 'interior', type: 'house', package: 'architecture', payment: 'half' }
     })));
     await page.reload();
     // the interior questions are not answered: the first one is asked, no result page
@@ -704,10 +550,6 @@ const scenarios = [
     const body = await page.textContent('main');
     assert.ok(!body.includes('դրամ/մ²') && !body.includes(t('result.giftTitle')));
     assert.equal(await page.locator('[data-package="architecture"]').count(), 0);
-    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('design-questionnaire.v2')); s.screen = 'contact'; localStorage.setItem('design-questionnaire.v2', JSON.stringify(s)); });
-    await page.reload();
-    await H.expectScreen('spaceType');
-    assert.equal(MOCK.env.mails.length, 0);
   }],
   ['language switch keeps answers and the current screen', async (H, page) => {
     await start(H, page, 'type.house');
@@ -736,115 +578,123 @@ const scenarios = [
     await switchLang(page, 'ՀՅ');
     assert.equal(await page.textContent('h1'), t('q.start.title'));
   }],
-  ['RU/EN result, contact and confirmation; email stays Armenian', async (H, page) => {
+  ['copy answers: Armenian text with service, answers, package and fee; only on tap', async (H, page) => {
+    await openResult(page, H, { ...READY, contact: { method: 'call', phone: '77 123456' } });
+    await page.evaluate(() => navigator.clipboard.writeText('—'));
+    // contact details from an earlier version are dropped when the page opens
+    assert.equal((await stored(page)).answers.contact, undefined);
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '—', 'nothing copied by itself');
+    assert.equal(await page.textContent('#copy'), t('reach.copy'));
+    // copy sits right above the contact links
+    assert.equal(await page.evaluate(() => document.querySelector('#copy').parentElement.lastElementChild.id), 'contact-links');
+    await page.click('#copy');
+    await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copied'));
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const blocks = text.split('\n\n');
+    assert.equal(blocks[0], `1. ${t('q.service.title')}\n${t('service.architecture')}`);
+    assert.ok(text.includes(`${t('q.type.title')}\n${t('type.house')}`));
+    assert.ok(text.includes(`${t('q.location.title')}\n${t('region.kotayk')}, Ծաղկաձոր`));
+    assert.ok(text.includes(`${t('q.payment.title')}\n${t('q.payment.half')}`));
+    assert.ok(text.includes(`${t('result.package.title')}\n${t('package.architecture')}`));
+    assert.equal(blocks.at(-1), t('result.fee').replace('{fee}', fmt(7000)));
+    assert.ok(!text.includes('77 123456'), 'no contact details');
+    await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copy'), { timeout: 4000 });
+  }],
+  ['copy answers in Russian and English for interior', async (H, page) => {
+    await openInterior(page, H, { interiorPackage: 'i3' });
+    for (const [label, d, area] of [['РУ', ru, '70,5'], ['EN', en, '70.5']]) {
+      await switchLang(page, label);
+      assert.equal(await page.textContent('#copy'), d['reach.copy']);
+      assert.deepEqual(await page.$$eval('[data-contact] .option-label', (els) => els.map((e) => e.textContent)),
+        [d['reach.call'], d['reach.whatsapp'], d['reach.viber'], d['reach.email']]);
+      await page.click('#copy');
+      await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, d['reach.copied']);
+      const text = await page.evaluate(() => navigator.clipboard.readText());
+      assert.ok(text.startsWith(`1. ${d['q.service.title']}\n${d['service.interior']}`), label);
+      assert.ok(text.includes(`${d['i.areaM2.title']}\n${area} ${d['unit.m2']}`), label);
+      assert.ok(text.includes(`${d['i.result.title']}\n${d['i.pkg.i3']}`), label);
+      assert.ok(text.endsWith(d['i.result.range'].replace('{total}', fmt(1410000)).replace('{totalMax}', fmt(2468000))), label);
+      assert.ok(!/[ա-ֆ]{4}/.test(text.replace('5 տարեկան', '')), `${label}: no Armenian texts`);
+    }
+  }],
+  ['contact links: call, WhatsApp, Viber, email with icons; no Telegram', async (H, page) => {
     await openResult(page, H, READY);
-    await H.back(); await H.expectScreen('result');
-    await switchLang(page, 'EN');
+    const links = await page.$$eval('[data-contact]', (as) => as.map((a) => ({
+      id: a.dataset.contact, href: a.getAttribute('href'), target: a.getAttribute('target'), icon: !!a.querySelector('svg.contact-icon path'),
+      label: a.querySelector('.option-label').textContent, w: a.offsetWidth, h: a.offsetHeight
+    })));
+    assert.deepEqual(links.map((l) => [l.id, l.href, l.label]), [
+      ['call', 'tel:+37491763344', t('reach.call')],
+      ['whatsapp', 'https://wa.me/37491763344', t('reach.whatsapp')],
+      ['viber', 'viber://chat?number=%2B37491763344', t('reach.viber')],
+      ['email', 'mailto:amarchstudio1@gmail.com', t('reach.email')]
+    ]);
+    assert.ok(links.every((l) => l.icon && l.target === null && l.w >= 120 && l.h >= 44), 'icon, same window, tappable size');
+    assert.equal(await page.locator('text=Telegram').count(), 0);
+    // links open the visitor's own apps: check that the browser would navigate to each one
+    for (const id of ['call', 'whatsapp', 'viber', 'email']) {
+      const href = await page.evaluate((x) => {
+        const a = document.querySelector(`[data-contact="${x}"]`);
+        let got = null;
+        a.addEventListener('click', (e) => { got = e.defaultPrevented ? null : a.href; e.preventDefault(); }, { once: true });
+        a.click();
+        return got;
+      }, id);
+      assert.ok(href && href.length > 10, id);
+    }
+    assert.equal((await stored(page)).screen, 'result');
+  }],
+  ['copy falls back when the clipboard is blocked (in-app browsers)', async (H, page) => {
+    await openResult(page, H, READY);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('blocked')) } });
+      document.execCommand = () => false;
+    });
+    await page.click('#copy');
+    await page.waitForSelector('#copy-fallback');
+    const value = await page.inputValue('#copy-fallback');
+    assert.ok(value.startsWith(`1. ${t('q.service.title')}`));
+    assert.ok(await page.evaluate(() => document.activeElement.id === 'copy-fallback'));
+  }],
+  ['unfinished answers are kept 24 hours, then cleared; nothing else is stored', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800');
+    let s = await stored(page);
+    assert.ok(Date.now() - Date.parse(s.updatedAt) < 60000);
+    assert.deepEqual(Object.keys(s).sort(), ['answers', 'lang', 'screen', 'updatedAt', 'v'].concat(s.returnTo === undefined ? [] : ['returnTo']).sort());
+    assert.equal(JSON.stringify(s).includes('instagram'), false, 'no ad labels from the link');
+    assert.deepEqual(await page.evaluate(() => document.cookie), '');
+    // 23 hours later: still there
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('design-questionnaire.v2')); x.updatedAt = new Date(Date.now() - 23 * 3600e3).toISOString(); localStorage.setItem('design-questionnaire.v2', JSON.stringify(x)); });
+    await page.reload(); await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '800');
+    // 25 hours later: cleared, start from the beginning
+    await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('design-questionnaire.v2')); x.updatedAt = new Date(Date.now() - 25 * 3600e3).toISOString(); localStorage.setItem('design-questionnaire.v2', JSON.stringify(x)); });
+    await page.reload(); await H.expectScreen('service');
+    assert.deepEqual((await stored(page)).answers, {});
+    // also while the tab stays open: the page clears itself once the limit passes
+    await page.clock.install();
+    await page.reload(); await H.expectScreen('service');
+    await H.tap('service.architecture'); await H.expectScreen('type');
+    await page.clock.fastForward('23:00:00');
+    await H.expectScreen('type');
+    await page.clock.fastForward('02:00:00');
+    await H.expectScreen('service');
+    assert.equal((await stored(page))?.answers?.service, undefined);
+  }],
+  ['old progress from the request version opens on the result page without contact data', async (H, page) => {
+    await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+      v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'contact', estimateIds: { architecture: 'x' },
+      utm: { utm_source: 'instagram' }, answers: { ...a, contact: { method: 'email', email: 'client@mail.com' } }
+    })), READY);
+    await page.evaluate(() => localStorage.setItem('design-questionnaire.v2.test.abc', '{}'));
+    await page.reload();
     await H.expectScreen('result');
-    assert.equal(await page.textContent('h1'), en['result.package.title']);
-    assert.equal(await page.textContent('#fee'), en['result.fee'].replace('{fee}', '7\u00A0000'));
-    assert.ok((await page.textContent('main')).includes(en['result.giftTitle']), 'gift line in EN');
-    await page.click('#send'); await H.expectScreen('contact');
-    await page.getByRole('button', { name: en['contact.method.email'], exact: true }).click();
-    await page.fill('#email', 'client@mail.com');
-    await switchLang(page, 'РУ');
-    await H.expectScreen('contact');
-    assert.equal(await page.textContent('h1'), ru['contact.title']);
-    assert.equal(await page.inputValue('#email'), 'client@mail.com', 'contact value kept on switch');
-    await page.click('#submit');
-    await H.expectScreen('confirm');
-    assert.equal(await page.textContent('h1'), ru['confirm.title']);
-    assert.ok(await page.getByText(ru['gift.note']).isVisible());
-    const mail = MOCK.env.mails[0];
-    assert.equal(mail.subject, 'Նոր հայտ · Առանձնատուն · 7 000 դրամ/մ² · Էլ․ փոստ');
-    assert.ok(mail.body.includes('Ինտերֆեյսի լեզու: РУ'));
-    assert.ok(mail.body.includes('Շինարարության մեկնարկ: Առաջիկա 6 ամսում'), 'answers in Armenian');
-    assert.ok(mail.body.includes('Ինչ է պետք: Ճարտարապետական նախագիծ'));
-    assert.ok(mail.body.includes('Ամենակարևորը: Լույս և տեսարաններ'));
-  }],
-  ['contact: WhatsApp, phone validation, send, confirmation', async (H, page) => {
-    await openResult(page, H, READY);
-    // no name field, no pre-filled method
-    assert.equal(await page.locator('input[autocomplete="name"], input[name="name"]').count(), 0);
-    assert.ok(await page.locator('#submit').isDisabled());
-    await page.getByRole('button', { name: t('contact.method.whatsapp'), exact: true }).click();
-    assert.equal(await page.inputValue('#code'), '+374');
-    assert.equal(await page.locator('#email').count(), 0, 'exactly one field');
-    await page.fill('#phone', '77 1234');
-    await page.click('#submit');
-    assert.ok(await page.getByText(t('contact.errPhone')).isVisible());
-    assert.equal(await page.textContent('#submit'), t('contact.send'), 'button text never changes');
-    assert.equal(MOCK.env.mails.length, 0);
-    await page.fill('#phone', '77 123456');
-    assert.ok(!(await page.getByText(t('contact.errPhone')).isVisible()), 'error clears when valid');
-    await page.click('#submit');
-    await H.expectScreen('confirm');
-    assert.equal(await page.textContent('h1'), t('confirm.title'));
-    assert.ok(await page.getByText(t('gift.note')).isVisible(), 'house: gift line on confirmation');
-    assert.equal(MOCK.env.mails.length, 1);
-    const mail = MOCK.env.mails[0];
-    assert.equal(mail.subject, 'Նոր հայտ · Առանձնատուն · 7 000 դրամ/մ² · WhatsApp');
-    assert.ok(mail.body.includes('Կապի միջոց: WhatsApp · +374 77123456'));
-    assert.ok(mail.body.includes('utm_source=instagram, utm_campaign=test, utm_content=post1'));
-    assert.ok(mail.body.includes('Ինտերֆեյսի լեզու: ՀՅ'));
     const s = await stored(page);
-    assert.deepEqual(s.answers, {}, 'answers cleared after success');
-    // reload stays on confirmation; new request starts over
-    await page.reload(); await H.expectScreen('confirm');
-    await page.click('#new-request'); await H.expectScreen('service');
-  }],
-  ['contact: email for a shop, country code editable for phone', async (H, page) => {
-    await openResult(page, H, { ...READY, type: 'shop', 'rooms@shop': {}, 'typeA@shop': 'հագուստ' });
-    assert.equal(await page.locator('#call-us').count(), 0, 'own numbers only with "Զանգ"');
-    await page.getByRole('button', { name: t('contact.method.viber'), exact: true }).click();
-    await page.fill('#code', '+7'); await page.fill('#phone', '916 123 45 67');
-    await page.getByRole('button', { name: t('contact.method.email'), exact: true }).click();
-    assert.equal(await page.locator('#phone').count(), 0, 'switching method shows only the email field');
-    await page.fill('#email', 'client@mail');
-    await page.click('#submit');
-    assert.ok(await page.getByText(t('contact.errEmail')).isVisible());
-    await page.fill('#email', 'client@mail.ru');
-    await page.click('#submit');
-    await H.expectScreen('confirm');
-    assert.ok(!(await page.textContent('main')).includes(t('gift.note')), 'shop: no gift');
-    // windows +1; the garage answer left from Առանձնատուն does not count for a shop
-    assert.equal(MOCK.env.mails[0].subject, 'Նոր հայտ · Խանութ · 6 000 դրամ/մ² · Էլ․ փոստ');
-    assert.ok(MOCK.env.mails[0].body.includes('Ավտոտնակ: բաց թողնված'));
-    assert.ok(MOCK.env.mails[0].body.includes('Նվերի իրավունք: Ոչ'));
-    await page.click('#home'); await H.expectScreen('service');
-  }],
-  ['send failure shows the error, keeps answers, retry works', async (H, page) => {
-    await openResult(page, H, READY);
-    MOCK.env.mailFails = true;
-    await page.getByRole('button', { name: t('contact.method.call'), exact: true }).click();
-    assert.equal(await page.textContent('#call-us'), t('contact.callUs') + ' +374 77 111111, +374 99 222222');
-    assert.deepEqual(await page.$$eval('#call-us a', (as) => as.map((a) => a.getAttribute('href'))), ['tel:+37477111111', 'tel:+37499222222']);
-    await page.fill('#phone', '091234567');
-    await page.click('#submit');
-    await page.waitForSelector('#send-error');
-    assert.equal(await page.textContent('#send-error'), t('contact.failed'));
-    assert.equal(await page.textContent('#retry'), t('contact.retry'));
-    assert.equal(await page.getAttribute('[data-screen]', 'data-screen'), 'contact');
-    const s = await stored(page);
-    assert.equal(s.answers.type, 'house'); assert.equal(s.answers.contact.phone, '091234567');
-    // network down too
-    MOCK.env.mailFails = false; MOCK.env.networkDown = true;
-    await page.click('#retry');
-    await page.waitForSelector('#retry:not([disabled])');
-    assert.ok(await page.locator('#send-error').isVisible());
-    MOCK.env.networkDown = false;
-    await page.click('#retry');
-    await H.expectScreen('confirm');
-    assert.equal(MOCK.env.mails.length, 1);
-    assert.ok(MOCK.env.mails[0].body.includes('Զանգ · +374 91234567'));
-  }],
-  ['contact "Հետ" returns to the result with everything kept', async (H, page) => {
-    await openResult(page, H, READY);
-    await page.getByRole('button', { name: t('contact.method.telegram'), exact: true }).click();
-    await page.fill('#phone', '55 555555');
-    await H.back(); await H.expectScreen('result');
-    await page.click('#send'); await H.expectScreen('contact');
-    assert.equal(await page.inputValue('#phone'), '55 555555');
+    assert.equal(s.answers.contact, undefined);
+    assert.equal(s.utm, undefined); assert.equal(s.estimateIds, undefined);
+    assert.equal(await page.evaluate(() => localStorage.getItem('design-questionnaire.v2.test.abc')), null);
+    assert.ok(!JSON.stringify(s).includes('client@mail.com'));
   }],
   ['no land plot skips 5 and 6', async (H, page, log) => {
     await start(H, page, 'type.house');
@@ -970,16 +820,16 @@ const scenarios = [
     await H.expectScreen('service');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
     assert.deepEqual(saved.answers, {});
-    assert.ok(saved.utm, 'UTM kept after restart');
+    assert.equal(saved.utm, undefined, 'no ad labels stored');
   }],
-  ['result is shown before any contact data; send button leads to contact', async (H, page) => {
+  ['result is shown without any contact data; copy needs a package', async (H, page) => {
     await page.evaluate(() => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
-      v: 1, lang: 'hy', screen: 'result',
+      v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'result',
       answers: { type: 'office', windows: 'yes', garage: 'two', pool: 'outdoor', terrace: 'roof', payment: 'custom' }
     })));
     await page.reload();
     await H.expectScreen('result');
-    assert.ok(await page.locator('#send').isDisabled(), 'no package yet');
+    assert.ok(await page.locator('#copy').isDisabled(), 'no package yet');
     assert.equal(await page.locator('#fee').count(), 0, 'no price before a package is chosen');
     assert.equal(await page.locator('#design-included').count(), 0, 'no "included" list before a package is chosen');
     // windows +1, terrace +1; garage and pool are not asked for an office, so they do not count
@@ -1007,8 +857,7 @@ const scenarios = [
     assert.equal(await page.locator('[data-package][aria-pressed="true"]').count(), 1);
     assert.equal(await page.locator('input').count(), 0, 'no input fields on the result screen');
     assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')), 'office gets no gift');
-    await page.click('#send');
-    await H.expectScreen('contact');
+    assert.ok(!(await page.locator('#copy').isDisabled()));
   }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');
@@ -1031,7 +880,7 @@ const scenarios = [
     await H.back(); await H.expectScreen('service');
     assert.equal(await page.textContent('.option[aria-pressed="true"] .option-label'), t('service.architecture'));
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
-    assert.deepEqual(saved.utm, { utm_source: 'instagram', utm_campaign: 'test', utm_content: 'post1' });
+    assert.equal(saved.utm, undefined, 'link labels are not stored');
   }],
   ['keyboard: Enter submits a number screen', async (H, page) => {
     await start(H, page, 'type.office');
@@ -1042,13 +891,10 @@ const scenarios = [
 ];
 
 const server = await startStatic(PORT);
-const MOCK = await startMock(8792, { extraGs: [{ name: 'Interior.gs (test stand-in)', code: FAKE_INTERIOR_GS }] });
 const browser = await chromium.launch();
 let failed = 0;
 for (const [name, fn] of scenarios) if (!(await run(browser, name, fn))) failed += 1;
 await browser.close();
 server.close();
-MOCK.server.close();
-assert.equal(MOCK.env.preflights, 0, 'no CORS preflight was sent');
 console.log(failed ? `\n${failed} scenario(s) failed` : '\nall scenarios passed');
 process.exit(failed ? 1 : 0);

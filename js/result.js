@@ -1,13 +1,11 @@
 // Result page: "Ի՞նչ է ՁԵԶ պետք։" package choice, the fee for that package in AMD/m², payment
-// preference, what is included (gift block for Առանձնատուն) and actions.
+// preference, what is included (gift block for Առանձնատուն), copy answers and contact links.
 import { h } from './ui.js';
 import { calculateFee } from './pricing.js';
 import { activeAnswers } from './flow.js';
-import { groupDigits, NBSP } from './format.js';
+import { formatFee, feeTitle } from './format.js';
+import { renderReach } from './contact.js';
 
-export function formatFee(n) {
-  return groupDigits(n, NBSP);
-}
 
 export function hasGift(content, answers) {
   return answers.service === 'architecture' && content.result.giftTypes.includes(answers.type);
@@ -19,13 +17,6 @@ export function paymentLabel(content, t, value) {
   const opt = screen && screen.options.find((o) => o.value === value);
   if (!opt) return '';
   return t(opt.short || opt.label);
-}
-
-// The fee line for a price from calculateFee.
-export function feeTitle(t, price) {
-  const fee = formatFee(price.fee);
-  if (price.feeMax) return t('result.feeBetween', { fee, max: formatFee(price.feeMax) });
-  return t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee });
 }
 
 function disclosure(summary, body, id, cls = '', open = false) {
@@ -109,7 +100,7 @@ export function renderResult(ctx) {
       h('button', { type: 'button', class: 'inline-link', onclick: () => ctx.goTo('payment') }, t('result.changePayment'))) : null,
     included,
     h('div', { class: 'result-actions' },
-      h('button', { type: 'button', class: 'btn btn-primary btn-block', id: 'send', disabled: !price, onclick: () => ctx.goTo('contact') }, t('result.send')),
+      renderReach(ctx, { enabled: !!price }),
       h('button', { type: 'button', class: 'btn btn-ghost btn-block', onclick: () => ctx.goTo('payment') }, t('nav.back'))),
     h('div', { class: 'nav-skip' }, restartArea));
 }

@@ -5,10 +5,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 
 `{fee}`, `{payment}`, `{item}` are filled in by the site; keep them as they are.
 
-The email to you is always in Armenian, so the `mail.*` and `type.short.*` texts exist only in `hy.json`
-and are not listed here.
-
-## Check these first (gift condition, result, confirmation)
+## Check these first (gift condition, result)
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
@@ -20,15 +17,15 @@ and are not listed here.
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
 | `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
-| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
-| `contact.failed` | Հայտը չուղարկվեց։ Խնդրում ենք փորձել կրկին։ | Заявка не отправлена. Пожалуйста, попробуйте ещё раз. | The request was not sent. Please try again. |
-| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
+| `reach.copy` | Պատճենել պատասխանները | Скопировать ответы | Copy answers |
 | `q.payment.subtitle` | Սա նախընտրություն է, պայմանները կհստակեցնենք պայմանագրում։ | Это предпочтение, условия мы уточним в договоре. | This is a preference; we will set the terms in the contract. |
 
 ## Interface and navigation
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
+| `nav.step` | Քայլ | Шаг | Step |
+| `app.estimate` | Մոտավոր արժեք | Примерная стоимость | Estimated cost |
 | `app.title` | Նախագծման մոտավոր արժեքը | Ориентировочная стоимость проектирования | Approximate design cost |
 | `lang.switch` | Լեզու | Язык | Language |
 | `lang.hy` | ՀՅ | ՀՅ | ՀՅ |
@@ -258,43 +255,21 @@ and are not listed here.
 | `result.designIncluded` | Ի՞նչ է ներառված նախագծման մեջ | Что входит в проектирование? | What does the design include? |
 | `result.tariffIncluded` | Ի՞նչ է ներառում սակագինը | Что входит в тариф | What the rate includes |
 | `_TODO_design.item` | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. |
-| `result.send` | Ուղարկել հայտը մասնագետին | Отправить заявку специалисту | Send the request to a specialist |
 | `result.restart` | Սկսել նորից | Начать заново | Start over |
 | `result.restartConfirm` | Պատասխանները կջնջվեն։ Շարունակե՞լ | Ответы будут удалены. Продолжить? | Your answers will be deleted. Continue? |
 | `result.restartYes` | Այո, սկսել նորից | Да, начать заново | Yes, start over |
 | `result.restartNo` | Չեղարկել | Отмена | Cancel |
 
-## Contact screen
+## Result screen · copy answers and contact links
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `contact.title` | Ինչպե՞ս կապվենք ՁԵԶ հետ։ | Как с вами связаться? | How should we contact you? |
-| `contact.subtitle` | Ընտրեք մեկ եղանակ։ | Выберите один способ. | Choose one way. |
-| `contact.method.call` | Զանգ | Звонок | Phone call |
-| `contact.method.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
-| `contact.method.viber` | Viber | Viber | Viber |
-| `contact.method.telegram` | Telegram | Telegram | Telegram |
-| `contact.method.email` | Էլ․ փոստ | Эл. почта | Email |
-| `contact.phone` | Հեռախոսահամար | Номер телефона | Phone number |
-| `contact.countryCode` | Երկրի կոդ | Код страны | Country code |
-| `contact.email` | Էլ․ փոստ | Эл. почта | Email |
-| `contact.callUs` | Կամ զանգահարեք մեզ՝ | Или позвоните нам: | Or call us: |
-| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
-| `contact.send` | Ուղարկել հայտը | Отправить заявку | Send request |
-| `contact.errPhone` | Ստուգեք հեռախոսահամարը | Проверьте номер телефона | Check the phone number |
-| `contact.errEmail` | Ստուգեք էլ․ փոստը | Проверьте адрес эл. почты | Check the email address |
-| `contact.failed` | Հայտը չուղարկվեց։ Խնդրում ենք փորձել կրկին։ | Заявка не отправлена. Пожалуйста, попробуйте ещё раз. | The request was not sent. Please try again. |
-| `contact.retry` | Փորձել կրկին | Попробовать ещё раз | Try again |
-| `contact.sending` | Ուղարկվում է… | Отправка… | Sending… |
-
-## Confirmation screen
-
-| Key | ՀՅ | РУ | EN |
-|---|---|---|---|
-| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
-| `confirm.home` | Գլխավոր էջ | Главная страница | Home page |
-| `confirm.new` | Լրացնել նոր հայտ | Заполнить новую заявку | Fill in a new request |
-| `confirm.requestId` | Հայտի համարը՝ {id} | Номер заявки: {id} | Request number: {id} |
+| `reach.copy` | Պատճենել պատասխանները | Скопировать ответы | Copy answers |
+| `reach.copied` | Պատճենված է | Скопировано | Copied |
+| `reach.call` | Զանգահարել | Позвонить | Call |
+| `reach.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
+| `reach.viber` | Viber | Viber | Viber |
+| `reach.email` | Էլեկտրոնային փոստ | Эл. почта | Email |
 
 ## Other
 
@@ -305,20 +280,14 @@ and are not listed here.
 | `service.interior` | Ինտերիերի դիզայն | Дизайн интерьера | Interior design |
 | `i.result.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
 | `i.result.hint` | Ընտրեք փաթեթը՝ մոտավոր արժեքը տեսնելու համար։ | Выберите пакет, чтобы увидеть ориентировочную стоимость. | Select a package to see the estimated cost. |
-| `i.result.loading` | Հաշվարկում ենք արժեքը… | Рассчитываем стоимость… | Calculating the cost… |
 | `i.result.total` | ՁԵՐ նախագծի նախնական արժեքը՝ {total} դրամ։ | Предварительная стоимость вашего проекта: {total} драмов. | Estimated cost of your design project: {total} AMD. |
 | `i.result.range` | ՁԵՐ նախագծի նախնական արժեքը՝ {total}–{totalMax} դրամ։ | Предварительная стоимость вашего проекта: {total}–{totalMax} драмов. | Estimated cost of your design project: {total}–{totalMax} AMD. |
-| `i.result.error` | Չհաջողվեց հաշվարկել արժեքը։ Ստուգեք ինտերնետ կապը և փորձեք կրկին։ | Не удалось рассчитать стоимость. Проверьте подключение к интернету и попробуйте ещё раз. | We couldn’t calculate the cost. Check your internet connection and try again. |
-| `i.result.retry` | Փորձել կրկին | Попробовать снова | Try again |
 | `i.result.revisions` | Նախագծման ընթացքում կարող եք նախագիծը փոփոխել առավելագույնը 3 անգամ։ | В процессе проектирования вы можете вносить изменения в проект не более 3 раз. | You may make changes to the project up to three times during the design process. |
 | `i.result.final` | Վերջնական արժեքը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательную стоимость мы уточним после обсуждения вашей заявки. | We’ll confirm the final cost after discussing your request. |
 | `i.result.area` | Մակերես՝ {area} մ² | Площадь: {area} м² | Area: {area} m² |
 | `i.result.package` | Փաթեթ՝ {package} | Пакет: {package} | Package: {package} |
 | `i.result.change` | Փոխել | Изменить | Change |
 | `i.result.included` | Ի՞նչ է ներառված | Что входит? | What’s included? |
-| `i.revised.title` | Արժեքը թարմացվել է։ | Стоимость обновилась. | The estimate has been updated. |
-| `i.revised.question` | Ուղարկե՞լ հայտը այս արժեքով։ | Отправить заявку с этой стоимостью? | Send the request with this estimate? |
-| `i.revised.send` | Ուղարկել նոր արժեքով | Отправить с новой стоимостью | Send with the new estimate |
 | `i.pkg.i1` | Դիզայն և 3D պատկերներ | Дизайн и 3D-визуализация | Design and 3D visuals |
 | `i.pkg.i2` | Դիզայն և էլեկտրականության գծագիր | Дизайн и электрический план | Design and electrical plan |
 | `i.pkg.i3` | Ամբողջական գծագրային փաթեթ | Полный комплект чертежей | Complete drawing package |

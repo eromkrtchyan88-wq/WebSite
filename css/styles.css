@@ -264,32 +264,26 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
 .confirm-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .inline-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
-/* ---------- contact ---------- */
-.stack-lg { display: flex; flex-direction: column; gap: 24px; }
-.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.options-grid .option:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.option-compact { align-items: center; justify-content: center; text-align: center; }
-.phone-row { display: flex; gap: 8px; }
-.input-code { flex: 0 0 92px; text-align: center; }
+/* ---------- result: copy answers and contact links ---------- */
+.reach { display: flex; flex-direction: column; gap: 10px; }
+.contact-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.contact-link {
+  flex-direction: row; align-items: center; justify-content: center; gap: 8px;
+  min-width: 0; padding: 12px 10px; text-align: center; text-decoration: none; color: var(--text);
+}
+.contact-link .option-label { overflow-wrap: normal; word-break: normal; min-width: 0; }
+/* narrow phones: icon above the label, so long words such as «Էլեկտրոնային» are never cut */
+@media (max-width: 400px) {
+  .contact-link { flex-direction: column; gap: 4px; padding: 10px 8px; }
+}
+.contact-icon {
+  flex: none; width: 22px; height: 22px;
+  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.copy-fallback { width: 100%; min-height: 160px; border-radius: var(--radius); resize: vertical; font-size: 14px; }
+.copy-buffer { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
 .field-error { margin: 0; color: var(--error); font-size: 15px; }
-.privacy { margin: 24px 0 0; color: var(--muted); font-size: 14px; }
-.send-error { margin-top: 20px; padding: 12px 14px; border-radius: var(--radius); background: #fbeeed; color: var(--error); }
-.btn.is-busy { position: relative; color: transparent; }
-.btn.is-busy::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
-  border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.btn-primary.is-busy:disabled { background: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-
-/* ---------- confirmation ---------- */
-.confirm { padding-top: 40px; }
-.confirm-mark {
-  width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
-  display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 20px;
-}
 
 @media (min-width: 700px) {
   body { font-size: 18px; }
@@ -511,11 +505,9 @@ body {
 .screen .option:not(.options-illustrated .option) { min-height: var(--tap); }
 .screen .option .option-note { color: #626262; }
 .screen :is(.btn-secondary, .btn-ghost, .counter-btn):disabled { box-shadow: none; color: #656565; }
-.screen .btn-primary.is-busy:disabled { background: #191919; color: transparent; }
 .screen .fee-box, .screen .confirm-box, .screen .disclosure, .screen .gift { box-shadow: var(--raised); }
 .screen .gift .disclosure { box-shadow: none; }
 .screen .fee-box, .screen .confirm-box { background: #f6f6f6; }
-.phone-row .input { min-width: 0; }
 .screen .question-art { mix-blend-mode: multiply; }
 [data-screen="service"] .options-illustrated { grid-template-columns: minmax(0, 1fr); }
 [data-screen="service"] .options-illustrated .option {
@@ -552,3 +544,4 @@ body {
 .screen[data-screen="type"] .option-accent .option-art img { width: 86%; height: 86%; }
 .screen .gift.accent-card { margin-top: 12px; border-radius: 17px; }
 .app .gift summary:focus-visible { outline-color: #fff; }
+.screen .copy-fallback { border-radius: 17px; }

@@ -1,7 +1,9 @@
 # Design fee questionnaire
 
 A one-question-per-screen questionnaire for visitors from an Instagram ad. It shows an approximate
-**design fee in AMD/m²** and lets the visitor send a request, which arrives in your Gmail.
+**design fee**, calculated in the visitor's browser. The questionnaire is anonymous: nothing is sent
+to any server. On the result page the visitor can copy their answers and contact you by phone,
+WhatsApp, Viber or email.
 
 - Plain static site: HTML, CSS and JavaScript. **No build step, no framework.**
 - Works on GitHub Pages and on any other static hosting, with no changes.
@@ -16,36 +18,38 @@ A one-question-per-screen questionnaire for visitors from an Instagram ad. It sh
 | `css/styles.css` | Look and feel (one accent colour: `--accent`) |
 | `content/questions.json` | **Screens, answer options, branching, room lists and type questions** |
 | `content/i18n/hy.json`, `ru.json`, `en.json` | **All texts** in each language |
-| `js/config.js` | **Settings**: Apps Script URL, "Գլխավոր էջ" link, your phone numbers, languages |
-| `js/pricing.js` | **Prices** (fee formula) |
+| `js/config.js` | **Settings**: contact phone and email, languages, how long answers are kept |
+| `js/pricing.js` | **Prices**: architecture (fee formula) |
+| `js/interior-pricing.js` | **Prices**: interior (formula per package) |
 | `js/flow.js` | Navigation and branching logic |
-| `js/submit.js` | Builds the request (Armenian email text) and sends it |
-| `js/ui.js`, `js/result.js`, `js/contact.js` | Screens |
-| `js/quote.js`, `js/interior-result.js`, `js/interior-submit.js` | Interior: asks the Apps Script for the estimate, result page, request |
-| `apps-script/` | The Google Apps Script that emails you; see its [README](apps-script/README.md) |
+| `js/copy-text.js` | The text copied by "Պատճենել պատասխանները" |
+| `js/ui.js`, `js/result.js`, `js/interior-result.js` | Screens |
+| `js/contact.js` | Result page: copy button and contact links |
+| `apps-script/` | The Google Apps Script of the earlier request version. **No longer used by the site.** |
 | `docs/translations-review.md` | All texts in three languages, side by side |
 | `docs/interior-deploy.md` | Interior release: order, steps, checks and rollback |
 | `tests/` | Automated tests |
 
 ---
 
-## 1. Connect Gmail (once)
+## 1. Contact details
 
-Follow [`apps-script/README.md`](apps-script/README.md). At the end you paste the web app URL into
-`js/config.js`:
+The contact links on the result page come from `js/config.js`:
 
 ```js
-endpoint: 'https://script.google.com/macros/s/…/exec',
+contacts: {
+  phone: '+37491763344',      // "Զանգահարել" (tel:)
+  whatsapp: '37491763344',    // WhatsApp (https://wa.me/…), digits only
+  viber: '+37491763344',      // Viber (viber://chat?number=…)
+  email: 'amarchstudio1@gmail.com'  // "Էլեկտրոնային փոստ" (mailto:)
+},
 ```
 
-Until this is set, the site works up to the contact screen, but sending shows the error message.
+The links open the visitor's own app with no message filled in. The site sends nothing itself.
 
-Optional, in the same file: `homeUrl` is where "Գլխավոր էջ" on the confirmation screen leads,
-for example your Instagram profile. Empty means "start the questionnaire again".
-
-`phones`: your phone numbers, e.g. `phones: ['+374 77 123456', '+374 99 123456']`. When a visitor
-picks "Զանգ" on the contact screen, they appear under the phone field as "Կամ զանգահարեք մեզ՝ …",
-and tapping one calls you. Empty means nothing is shown.
+"Պատճենել պատասխանները" copies the chosen service, every answered question with its answer, the
+chosen package and the calculated fee, in the page's language. It copies only when tapped. If the
+browser blocks copying (some in-app browsers), the text is shown selected, ready to copy by hand.
 
 ## 2. Edit texts
 
@@ -69,9 +73,6 @@ After editing, regenerate the side-by-side review file:
 ```bash
 npm run translations
 ```
-
-The email you receive is always in Armenian. Its labels are the `mail.*` and `type.short.*` texts in
-`hy.json` (they exist only in Armenian).
 
 What each package includes ("Ի՞նչ է ներառում սակագինը" for Առանձնատուն, "Ի՞նչ է ներառված նախագծման
 մեջ" for the other types) is the `includes` list of each package in `content/questions.json` →
@@ -99,14 +100,13 @@ Everything is in `content/questions.json`:
 - **`branch`**: the first screen (`service`) chooses the service: `architecture` or `interior`.
   A screen with `"branch": "architecture"` appears only on that path. Answers of the other branch
   stay saved (switching back restores them) but are never used for the price, the gift or the
-  request. `branchFields` lists answers kept on the result page (e.g. `package`) that belong to
+  copied text. `branchFields` lists answers kept on the result page (e.g. `package`) that belong to
   one branch. Interior: the questions for the chosen type of space (01 `spaceType`; a question is
   left out with `showIf`, e.g. no purpose for "Այլ", no dedicated areas for a shop, the number of
   visitors only for a café), then `interiorPayment` (the payment screen with the
   same options, stored separately) and the interior result page (`js/interior-result.js`): four
   packages from `interior` in `questions.json` (names and included services only), and the
-  estimate asked from the Apps Script (`js/quote.js`, `"action": "quote"`). No interior price is
-  calculated or stored in the site. Interior answer ids never repeat architecture ids
+  estimate from `js/interior-pricing.js`, calculated in the browser. Interior answer ids never repeat architecture ids
   (e.g. `interiorPriorities`).
 - **`area`** kind: m² with up to two decimals (70,5 or 70.5); invalid input shows `error`.
 - **`variants`**: a screen whose options, title or kind depend on earlier answers. The interior
@@ -170,11 +170,21 @@ the whole range. Parking does not change the fee.
 The package names, their order and the extra lines under the price (`note`) are in
 `content/questions.json` → `result.packages`.
 
-If you change prices, also update:
+If you change prices, also update the price checks in `tests/pricing.test.mjs`.
 
-- the price checks in `tests/pricing.test.mjs`,
-- the allowed range in `apps-script/Code.gs` (`d.fee < 3000 || d.fee > 15000`), then redeploy the
-  script as a new version (see its README).
+### Interior prices
+
+`js/interior-pricing.js`, S is the area in m²:
+
+| Package | Total |
+|---|---|
+| `i1` | S × (8000 + 12000 ÷ (1 + (S ÷ 30)³)) |
+| `i2` | S × (9000 + 16000 ÷ (1 + (S ÷ 40)³)) |
+| `i3` | S × 20000 – S × 35000 |
+| `i4` | S × 30000 – S × 50000 |
+
+Only the final totals are rounded to the nearest 1 000. The formulas are not shown on the page.
+If you change them, also update the checks in `tests/interior-pricing.test.mjs`.
 
 ## 5. Try it on your computer
 
@@ -195,8 +205,9 @@ To clear saved progress while testing, use the "Սկսել նորից" link, or 
 npm test
 ```
 
-This runs pricing, branching, language-completeness, request-building and Apps Script tests
-(no installation needed, only Node 18+).
+This runs the pricing (architecture and interior), branching, language-completeness, copied-text and
+saved-answers tests, and checks that the site code contacts no other server (no installation
+needed, only Node 18+).
 
 Browser walkthroughs (need Playwright with Chromium installed):
 
@@ -226,13 +237,7 @@ Every later push to `main` updates the site within a minute or two.
 
 ### Link for the Instagram ad
 
-Use the site address with UTM labels, for example:
-
-```
-https://eromkrtchyan88-wq.github.io/WebSite/?utm_source=instagram&utm_campaign=design_dec&utm_content=post1
-```
-
-`utm_source`, `utm_campaign` and `utm_content` appear in every request email.
+Use the plain site address. The site records no link labels (UTM) and has no tracking.
 
 ## 8. Connect your own domain later
 
@@ -250,8 +255,6 @@ Nothing in the site needs to change: all paths are relative.
 4. Wait for DNS (minutes to a few hours), then tick **Enforce HTTPS** in Settings → Pages.
 5. Update the link in your Instagram ad.
 
-The Apps Script URL stays the same; no change in `js/config.js` is needed.
-
 ## 9. Moving to other hosting
 
 Upload these files and folders as they are to any static hosting (Netlify, Cloudflare Pages, your
@@ -260,9 +263,12 @@ own server…): `index.html`, `css/`, `js/`, `content/`, and optionally `.nojeky
 
 ## Notes
 
-- Answers are saved in the visitor's browser (`localStorage`), so a reload or leaving the Instagram
-  browser doesn't lose progress. They are cleared after a successful request. If you change the
-  questions a lot, change `storageKey` in `js/config.js` so old saved answers are ignored.
+- Unfinished answers are kept only in the visitor's browser (`localStorage`), so a reload or
+  leaving the Instagram browser doesn't lose progress. They are cleared automatically 24 hours after
+  the last change (`storageMaxAgeMs` in `js/config.js`), and never leave the device. If you change
+  the questions a lot, change `storageKey` in `js/config.js` so old saved answers are ignored.
+- No contact details are asked for, and no answers are sent: no Apps Script, Google Sheets, Gmail,
+  analytics, cookies or UTM labels.
 - No popups, no `alert()`, no new windows: everything happens on the same page, which works inside
   Instagram's in-app browser.
 - The site uses no images, no external fonts and no tracking scripts.

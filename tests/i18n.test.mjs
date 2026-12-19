@@ -43,6 +43,17 @@ test('every text key used in questions.json exists in hy', () => {
   assert.deepEqual(missing, []);
 });
 
-test('Armenian-only email texts exist for every type', () => {
-  for (const type of Object.keys(content.types)) assert.ok(dicts.hy['type.short.' + type], type);
+test('result page: copy and contact texts exist in every language', () => {
+  for (const lang of ['hy', 'ru', 'en']) {
+    for (const k of ['reach.copy', 'reach.copied', 'reach.call', 'reach.whatsapp', 'reach.viber', 'reach.email']) {
+      assert.ok(String(dicts[lang][k] || '').trim(), `${lang}.${k}`);
+    }
+  }
+});
+
+test('no texts of the removed request form are left (contact details, sending, email)', () => {
+  for (const lang of ['hy', 'ru', 'en']) {
+    const left = Object.keys(dicts[lang]).filter((k) => /^(contact\.|confirm\.|mail\.|type\.short\.|i\.revised\.)/.test(k) || k === 'result.send');
+    assert.deepEqual(left, [], lang);
+  }
 });

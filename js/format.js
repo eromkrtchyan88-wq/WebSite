@@ -32,3 +32,15 @@ export function formatArea(n, lang) {
   const s = String(n);
   return lang === 'en' ? s : s.replace('.', ',');
 }
+
+// 1200000 -> "1 200 000" with non-breaking spaces, for prices on screen and in the copied text
+export function formatFee(n) {
+  return groupDigits(n, NBSP);
+}
+
+// The architecture fee line for a price from calculateFee (pricing.js).
+export function feeTitle(t, price) {
+  const fee = formatFee(price.fee);
+  if (price.feeMax) return t('result.feeBetween', { fee, max: formatFee(price.feeMax) });
+  return t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee });
+}
