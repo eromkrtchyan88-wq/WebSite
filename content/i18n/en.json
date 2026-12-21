@@ -329,6 +329,8 @@
   "result.giftIncluded": "What's included?",
   "result.giftTitle": "Congratulations — you will get the design-project concept for free.",
   "result.giftIntro": "Based on the preferences you indicated:",
+  "result.giftConditions": "The design-project concept is a gift with these packages:",
+  "result.giftCopy": "Gift: design-project concept",
   "gift.item.moodboard": "moodboard",
   "gift.item.furnitureDrawing": "furniture drawing with overall dimensions",
   "gift.item.furnitureExamples": "furniture examples",

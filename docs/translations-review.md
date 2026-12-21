@@ -245,6 +245,8 @@ To change a text, edit the JSON file of that language (same key), then run the c
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
 | `result.giftTitle` | Շնորհավորում ենք՝ դուք կստանաք դիզայն նախագծի կոնցեպտը անվճար։ | Поздравляем — вы получите концепцию дизайн-проекта бесплатно. | Congratulations — you will get the design-project concept for free. |
 | `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
+| `result.giftConditions` | Դիզայն-նախագծի կոնցեպտը նվեր է այս փաթեթներում. | Концепция дизайн-проекта в подарок в этих пакетах: | The design-project concept is a gift with these packages: |
+| `result.giftCopy` | Նվեր՝ դիզայն-նախագծի կոնցեպտ | Подарок: концепция дизайн-проекта | Gift: design-project concept |
 | `gift.item.moodboard` | մուդբորդ (moodboard) | мудборд (moodboard) | moodboard |
 | `gift.item.furnitureDrawing` | կահույքի գծագիր՝ ընդհանուր չափերով | чертёж мебели с общими размерами | furniture drawing with overall dimensions |
 | `gift.item.furnitureExamples` | կահույքի օրինակներ | примеры мебели | furniture examples |

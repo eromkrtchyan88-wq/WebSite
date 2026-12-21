@@ -6,6 +6,7 @@ import { formatArea, formatFee } from './format.js';
 import { interiorEstimate } from './interior-pricing.js';
 import { paymentLabel, restartControls } from './result.js';
 import { renderReach } from './contact.js';
+import { INTERIOR_NOTES } from './result-state.js';
 
 function feeBox(ctx, estimate) {
   const { t } = ctx;
@@ -63,8 +64,8 @@ export function renderInteriorResult(ctx) {
       h('h1', { id: 'q-title', tabindex: '-1' }, t('i.result.title'))),
     choices,
     feeBox(ctx, estimate),
-    h('p', { class: 'fee-note' }, t('i.result.revisions')),
-    h('p', { class: 'fee-note' }, t('i.result.final')),
+    // the copied text adds the same notes
+    INTERIOR_NOTES.map((k) => h('p', { class: 'fee-note' }, t(k))),
     summary,
     included,
     h('div', { class: 'result-actions' },

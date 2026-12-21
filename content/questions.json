@@ -1438,6 +1438,11 @@
     "giftTypes": [
       "house"
     ],
+    "giftPackages": [
+      "architecture",
+      "full",
+      "supervision"
+    ],
     "giftIncluded": {
       "intro": "result.giftIntro",
       "items": [

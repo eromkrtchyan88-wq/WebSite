@@ -1,15 +1,11 @@
 // Result page: "Ի՞նչ է ՁԵԶ պետք։" package choice, the fee for that package in AMD/m², payment
-// preference, what is included (gift block for Առանձնատուն), copy answers and contact links.
+// preference, what is included (gift block for Առանձնատուն, see result-state.js), copy answers and contact links.
 import { h } from './ui.js';
 import { calculateFee } from './pricing.js';
 import { activeAnswers } from './flow.js';
 import { formatFee, feeTitle } from './format.js';
 import { renderReach } from './contact.js';
-
-
-export function hasGift(content, answers) {
-  return answers.service === 'architecture' && content.result.giftTypes.includes(answers.type);
-}
+import { giftState, giftPackageOptions, feeNotes } from './result-state.js';
 
 // Label shown on the result screen for the chosen payment preference.
 export function paymentLabel(content, t, value) {
@@ -42,7 +38,8 @@ export function restartControls(ctx) {
 export function renderResult(ctx) {
   const { t, content, answers } = ctx;
   const cfg = content.result.packages;
-  const price = calculateFee(activeAnswers(content, answers));
+  const active = activeAnswers(content, answers);
+  const price = calculateFee(active);
   const chosen = price && cfg.options.find((o) => o.value === price.package);
 
   // package choice: tapping one shows its fee right below, in place
@@ -65,12 +62,13 @@ export function renderResult(ctx) {
       ? [
           h('p', { class: 'fee', id: 'fee', 'data-fee': String(price.fee), 'data-max': String(price.feeMax || ''), 'data-from': String(price.startingFrom) },
             feeTitle(t, price)),
-          chosen.note ? h('p', { class: 'fee-extra' }, t(chosen.note)) : null,
-          price.feeMax ? null : h('p', { class: 'fee-note' }, t(price.startingFrom ? 'result.noteFrom' : 'result.note'))
+          // the package note, then the rate note; the copied text uses the same list
+          ...feeNotes(content, price).map((k) => h('p', { class: k === chosen.note ? 'fee-extra' : 'fee-note' }, t(k)))
         ]
       : h('p', { class: 'fee-hint' }, t(cfg.hint)));
 
-  const gift = hasGift(content, activeAnswers(content, answers));
+  const state = giftState(content, active);
+  const gift = state === 'gift';
   const giftCfg = content.result.giftIncluded;
   const list = (items) => h('ul', null, items.map((k) => h('li', null, t(k))));
   // what the chosen package includes; hidden until a package is chosen and for "Դեռ չգիտեմ"
@@ -79,9 +77,16 @@ export function renderResult(ctx) {
     ? h('ul', null, includes.map((i) => h('li', { class: i.bold ? 'is-bold' : null }, t(i.label))))
     : null;
 
-  const giftCard = gift ? h('div', { class: 'gift accent-card' },
-    h('p', { class: 'gift-title' }, t('result.giftTitle')),
-    disclosure(t('result.giftIncluded'), [h('p', null, t(giftCfg.intro)), list(giftCfg.items)], 'gift-included')) : null;
+  // gift: congratulation and its 7 items; conditions: only the packages that include it
+  const giftCard = gift
+    ? h('div', { class: 'gift accent-card', id: 'gift', 'data-gift': state },
+        h('p', { class: 'gift-title' }, t('result.giftTitle')),
+        disclosure(t('result.giftIncluded'), [h('p', null, t(giftCfg.intro)), list(giftCfg.items)], 'gift-included'))
+    : state === 'conditions'
+      ? h('div', { class: 'gift accent-card', id: 'gift', 'data-gift': state },
+          h('p', { class: 'gift-title' }, t('result.giftConditions')),
+          h('ul', { class: 'gift-packages' }, giftPackageOptions(content).map((o) => h('li', null, t(o.label)))))
+      : null;
   const included = includes ? disclosure(
     t(gift ? 'result.tariffIncluded' : 'result.designIncluded'), includedList,
     gift ? 'tariff-included' : 'design-included', gift ? '' : ' accent-card', !!ctx.view.includedOpen

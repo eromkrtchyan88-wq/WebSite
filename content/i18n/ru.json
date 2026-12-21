@@ -329,6 +329,8 @@
   "result.giftIncluded": "Что входит?",
   "result.giftTitle": "Поздравляем — вы получите концепцию дизайн-проекта бесплатно.",
   "result.giftIntro": "На основе указанных вами предпочтений:",
+  "result.giftConditions": "Концепция дизайн-проекта в подарок в этих пакетах:",
+  "result.giftCopy": "Подарок: концепция дизайн-проекта",
   "gift.item.moodboard": "мудборд (moodboard)",
   "gift.item.furnitureDrawing": "чертёж мебели с общими размерами",
   "gift.item.furnitureExamples": "примеры мебели",

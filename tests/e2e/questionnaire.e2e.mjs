@@ -93,6 +93,9 @@ async function checkResult(page, { fee, max, from = false, gift, pkg = 'architec
   assert.equal(await page.textContent('h1'), t('result.package.title'));
   assert.ok(await page.locator('#copy').isDisabled(), 'copy needs a package');
   assert.equal(await page.textContent('#fee-box'), t('result.package.hint'));
+  // before a package: Առանձնատուն shows only the packages that include the gift, no congratulation
+  assert.equal(await page.locator('#gift[data-gift="conditions"]').count(), gift ? 1 : 0, 'gift conditions before a package');
+  assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')), 'no congratulation before a package');
   await pickPackage(page, pkg);
   const expected = max
     ? t('result.feeBetween').replace('{fee}', fmt(fee)).replace('{max}', fmt(max))
@@ -918,10 +921,12 @@ const scenarios = [
     // gift "what's included" opens in place
     await page.click('#gift-included summary');
     assert.ok(await page.getByText(t('gift.item.lighting')).isVisible());
-    // "Դեռ չգիտեմ" hides only "Ի՞նչ է ներառում սակագինը"; the gift block stays
+    // "Դեռ չգիտեմ" hides "Ի՞նչ է ներառում սակագինը"; the gift card shows only its packages, no congratulation
     await pickPackage(page, 'unknown');
     assert.equal(await page.locator('#tariff-included').count(), 0);
-    assert.ok(await page.getByText(t('result.giftTitle')).isVisible());
+    assert.equal(await page.locator('#gift-included').count(), 0);
+    assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')));
+    assert.ok(await page.getByText(t('result.giftConditions')).isVisible());
     await page.reload(); await H.expectScreen('result');
     assert.equal(await page.locator('#tariff-included').count(), 0, 'also hidden when the page opens with it chosen');
     await pickPackage(page, 'architecture');
