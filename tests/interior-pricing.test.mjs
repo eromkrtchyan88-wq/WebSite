@@ -73,3 +73,29 @@ test('area input: comma or dot, at most two decimals, no negative or invalid val
   assert.equal(parseArea('1 200,25'), 1200.25);
   for (const bad of ['70,555', '-5', '0', '0,00', 'abc', '7e2', '', '70,', '1,2,3']) assert.equal(parseArea(bad), null, bad);
 });
+
+// ---- exact rounding of the linear packages (fix plan A5) ----
+// Independent check with BigInt: S in hundredths h, total = h × rate / 100, half-up to 1000 AMD.
+const exact = (h, rate) => {
+  const amount = BigInt(h) * BigInt(rate);              // 100 × AMD
+  return Number(((amount + 50000n) / 100000n) * 1000n);  // (amount/100 + 500) div 1000, × 1000
+};
+
+test('i3 and i4 totals equal the exact BigInt result for every hundredth of 0.01–10 000 m²', () => {
+  const RATES = { i3: [20000, 35000], i4: [30000, 50000] };
+  let diffs = 0;
+  for (let h = 1; h <= 1000000; h += 1) {
+    const S = parseArea(String(h / 100));
+    for (const pkg of ['i3', 'i4']) {
+      const e = interiorEstimate(S, pkg);
+      if (e.total !== exact(h, RATES[pkg][0]) || e.totalMax !== exact(h, RATES[pkg][1])) diffs += 1;
+    }
+  }
+  assert.equal(diffs, 0);
+});
+
+test('P4 upper bound check values: 0.29 → 15 000, 2.01 → 101 000, 64.07 → 3 204 000', () => {
+  assert.equal(interiorEstimate(0.29, 'i4').totalMax, 15000);
+  assert.equal(interiorEstimate(2.01, 'i4').totalMax, 101000);
+  assert.equal(interiorEstimate(64.07, 'i4').totalMax, 3204000);
+});
