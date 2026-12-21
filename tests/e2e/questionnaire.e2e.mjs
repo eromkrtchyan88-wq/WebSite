@@ -266,6 +266,67 @@ const switchLang = async (page, label) => {
   await page.waitForSelector(`html[lang="${LANG_CODE[label]}"]`);
 };
 
+// 22: what the result page shows now (gift card and the notes under the fee) and the copied text
+const DICTS = { hy, ru, en };
+async function screenResult(page) {
+  return page.evaluate(() => {
+    const gift = document.querySelector('#gift');
+    const box = document.querySelector('#fee-box');
+    return {
+      gift: gift ? gift.dataset.gift : 'none',
+      giftTitle: gift ? gift.querySelector('.gift-title').textContent : '',
+      giftPackages: gift ? [...gift.querySelectorAll('.gift-packages li')].map((li) => li.textContent) : [],
+      giftItems: document.querySelectorAll('#gift-included li').length,
+      fee: !!document.querySelector('#fee'),
+      // the fee and every note under it, in the order of the page (fee box, then the interior notes)
+      feeLines: document.querySelector('#fee')
+        ? [...box.querySelectorAll('p'), ...document.querySelectorAll('.result > .fee-note')].map((p) => p.textContent) : [],
+      text: document.querySelector('main').textContent
+    };
+  });
+}
+async function readCopy(page) {
+  await page.evaluate(() => navigator.clipboard.writeText('—'));
+  await page.click('#copy');
+  for (let i = 0; i < 50; i += 1) {
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    if (text !== '—') return text;
+    await page.waitForTimeout(40);
+  }
+  throw new Error('nothing copied');
+}
+// Checks that the copied text says what the page shows: the same fee and notes, the same gift state.
+async function sameOnScreenAndCopy(page, lang, where) {
+  const d = DICTS[lang];
+  const s = await screenResult(page);
+  const pkgLabels = [d['package.architecture'], d['package.full'], d['package.supervision']];
+  if (s.gift === 'gift') {
+    assert.equal(s.giftTitle, d['result.giftTitle'], where); assert.equal(s.giftItems, 7, where);
+  } else assert.ok(!s.text.includes(d['result.giftTitle']), `${where}: no congratulation`);
+  if (s.gift === 'conditions') {
+    assert.equal(s.giftTitle, d['result.giftConditions'], where); assert.deepEqual(s.giftPackages, pkgLabels, where);
+    assert.equal(s.giftItems, 0, where);
+  } else assert.ok(!s.text.includes(d['result.giftConditions']), where);
+  if (!s.fee) {
+    assert.ok(await page.locator('#copy').isDisabled(), `${where}: copy needs a package`);
+    return { screen: s, copy: null };
+  }
+  const copy = await readCopy(page);
+  const blocks = copy.split('\n\n');
+  assert.ok(blocks.includes(s.feeLines.join('\n')), `${where}: fee and notes as on the page\n${s.feeLines.join(' | ')}`);
+  for (const k of ['result.note', 'result.noteFrom', 'i.result.revisions', 'i.result.final', 'result.extraSpecialists', 'result.unknownNote']) {
+    assert.equal(copy.includes(d[k]), s.feeLines.includes(d[k]), `${where}: ${k} only when shown`);
+  }
+  const giftBlock = { gift: d['result.giftCopy'], conditions: [d['result.giftConditions'], ...pkgLabels].join('\n'), none: null }[s.gift];
+  if (giftBlock) assert.equal(blocks.at(-1), giftBlock, where);
+  assert.ok(!copy.includes(d['result.giftCopy']) || s.gift === 'gift', where);
+  assert.ok(!copy.includes(d['result.giftConditions']) || s.gift === 'conditions', where);
+  assert.ok(!copy.includes(d['result.giftTitle']), `${where}: no congratulation in the copy`);
+  return { screen: s, copy };
+}
+const LANG_LABEL = { hy: 'ՀՅ', ru: 'РУ', en: 'EN' };
+const withoutPackage = (a) => { const x = { ...a }; delete x.package; return x; };
+
 const scenarios = [
   ['service screen: two equal options in hy, ru and en, no prices', async (H, page) => {
     await H.expectScreen('service');
@@ -604,7 +665,8 @@ const scenarios = [
     assert.ok(text.includes(`${t('q.location.title')}\n${t('region.kotayk')}, Ծաղկաձոր`));
     assert.ok(text.includes(`${t('q.payment.title')}\n${t('q.payment.half')}`));
     assert.ok(text.includes(`${t('result.package.title')}\n${t('package.architecture')}`));
-    assert.equal(blocks.at(-1), t('result.fee').replace('{fee}', fmt(7000)));
+    assert.equal(blocks.at(-2), `${t('result.fee').replace('{fee}', fmt(7000))}\n${t('result.note')}`);
+    assert.equal(blocks.at(-1), t('result.giftCopy'));
     assert.ok(!text.includes('77 123456'), 'no contact details');
     await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copy'), { timeout: 4000 });
   }],
@@ -621,7 +683,8 @@ const scenarios = [
       assert.ok(text.startsWith(`1. ${d['q.service.title']}\n${d['service.interior']}`), label);
       assert.ok(text.includes(`${d['i.areaM2.title']}\n${area} ${d['unit.m2']}`), label);
       assert.ok(text.includes(`${d['i.result.title']}\n${d['i.pkg.i3']}`), label);
-      assert.ok(text.endsWith(d['i.result.range'].replace('{total}', fmt(1410000)).replace('{totalMax}', fmt(2468000))), label);
+      assert.ok(text.endsWith([d['i.result.range'].replace('{total}', fmt(1410000)).replace('{totalMax}', fmt(2468000)),
+        d['i.result.revisions'], d['i.result.final']].join('\n')), label);
       assert.ok(!/[ա-ֆ]{4}/.test(text.replace('5 տարեկան', '')), `${label}: no Armenian texts`);
     }
   }],
@@ -984,6 +1047,85 @@ const scenarios = [
     assert.equal(await page.locator('input').count(), 0, 'no input fields on the result screen');
     assert.ok(!(await page.textContent('main')).includes(t('result.giftTitle')), 'office gets no gift');
     assert.ok(!(await page.locator('#copy').isDisabled()));
+  }],
+  ['22: Առանձնատուն — gift, conditions or nothing; screen and copy agree in 3 languages × 6 package states', async (H, page) => {
+    const want = { none: 'conditions', concept: 'none', architecture: 'gift', full: 'gift', supervision: 'gift', unknown: 'conditions' };
+    for (const lang of ['hy', 'ru', 'en']) {
+      await openResult(page, H, withoutPackage(READY));
+      if (lang !== 'hy') await switchLang(page, LANG_LABEL[lang]);
+      let r = await sameOnScreenAndCopy(page, lang, `${lang} none`);
+      assert.equal(r.screen.gift, want.none);
+      for (const pkg of ['concept', 'architecture', 'full', 'supervision', 'unknown']) {
+        await pickPackage(page, pkg);
+        r = await sameOnScreenAndCopy(page, lang, `${lang} ${pkg}`);
+        assert.equal(r.screen.gift, want[pkg], `${lang} ${pkg}`);
+      }
+    }
+    // "starting from": the rate note changes to noteFrom on the page and in the copy
+    await openResult(page, H, { ...READY, pool: 'unknown' });
+    const r = await sameOnScreenAndCopy(page, 'hy', 'hy from');
+    assert.ok(r.screen.feeLines.includes(t('result.noteFrom')) && r.copy.includes(t('result.noteFrom')));
+    assert.equal(r.screen.gift, 'gift');
+  }],
+  ['22: other building types — no gift on the page or in the copy, whatever the package', async (H, page) => {
+    for (const type of ['shop', 'office', 'bizcenter', 'hotel', 'restaurant', 'other']) {
+      await openResult(page, H, withoutPackage({ ...READY, type }));
+      await sameOnScreenAndCopy(page, 'hy', `${type} none`);
+      for (const pkg of ['architecture', 'supervision', 'unknown']) {
+        await pickPackage(page, pkg);
+        const r = await sameOnScreenAndCopy(page, 'hy', `${type} ${pkg}`);
+        assert.equal(r.screen.gift, 'none', `${type} ${pkg}`);
+      }
+    }
+  }],
+  ['22: interior, also for a house — no gift; the two notes copied as shown', async (H, page) => {
+    await openInterior(page, H, { spaceType: 'house', type: 'house', package: 'supervision' });
+    let r = await sameOnScreenAndCopy(page, 'hy', 'interior none');
+    assert.equal(r.screen.gift, 'none');
+    assert.equal(await page.locator('.result > .fee-note').count(), 2, 'both notes on the page before a package');
+    for (const lang of ['hy', 'ru', 'en']) {
+      if (lang !== 'hy') await switchLang(page, LANG_LABEL[lang]);
+      for (const pkg of ['i1', 'i2', 'i3', 'i4']) {
+        await pickPackage(page, pkg);
+        r = await sameOnScreenAndCopy(page, lang, `interior ${lang} ${pkg}`);
+        assert.equal(r.screen.gift, 'none');
+        assert.deepEqual(r.screen.feeLines.slice(1), [DICTS[lang]['i.result.revisions'], DICTS[lang]['i.result.final']]);
+        assert.ok(r.copy.endsWith(r.screen.feeLines.join('\n')), `interior ${lang} ${pkg}`);
+      }
+    }
+  }],
+  ['22: back and changed choices leave nothing of the old result', async (H, page) => {
+    await openResult(page, H, { ...READY, package: 'supervision' });
+    let r = await sameOnScreenAndCopy(page, 'hy', 'supervision');
+    assert.equal(r.screen.gift, 'gift'); assert.ok(r.copy.includes(t('result.extraSpecialists')));
+    // package changes in place
+    await pickPackage(page, 'concept');
+    r = await sameOnScreenAndCopy(page, 'hy', 'concept');
+    assert.equal(r.screen.gift, 'none');
+    assert.ok(!r.copy.includes(t('result.extraSpecialists')) && !r.copy.includes(t('result.giftCopy')));
+    await pickPackage(page, 'unknown');
+    r = await sameOnScreenAndCopy(page, 'hy', 'unknown');
+    assert.equal(r.screen.gift, 'conditions'); assert.ok(r.copy.includes(t('result.unknownNote')));
+    await pickPackage(page, 'full');
+    // back to payment and forward again: the same result
+    await H.back(); await H.expectScreen('payment');
+    await H.btn(t('q.payment.see')).click(); await H.expectScreen('result');
+    r = await sameOnScreenAndCopy(page, 'hy', 'full after back');
+    assert.equal(r.screen.gift, 'gift');
+    // back to the type screen and change the type: the gift is gone from the page and the copy
+    for (let i = 0; i < 30 && (await H.screen()) !== 'type'; i += 1) await H.back();
+    await H.expectScreen('type');
+    await H.tap('type.office');
+    await H.expectScreen('land');
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('design-questionnaire.v2'));
+      localStorage.setItem('design-questionnaire.v2', JSON.stringify({ ...s, screen: 'result' }));
+    });
+    await page.reload(); await H.expectScreen('result');
+    r = await sameOnScreenAndCopy(page, 'hy', 'office after type change');
+    assert.equal(r.screen.gift, 'none');
+    assert.ok(r.copy.includes(`${t('q.type.title')}\n${t('type.office')}`));
+    assert.ok(!r.copy.includes(`${t('q.type.title')}\n${t('type.house')}`));
   }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');

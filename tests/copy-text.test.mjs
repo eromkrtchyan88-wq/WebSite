@@ -49,8 +49,10 @@ test('architecture: service, every answer, package and the fee, in Armenian', ()
   assert.ok(text.includes(`${t('rooms.group.custom')}: Սաունա × 1`));
   assert.ok(text.includes(`${t('q.priorities.light')}, ${t('q.priorities.budget')}`));
   assert.ok(text.includes(t('q.payment.title')));
-  assert.ok(blocks.at(-2).endsWith(`${t('result.package.title')}\n${t('package.architecture')}`));
-  assert.equal(blocks.at(-1), t('result.fee', { fee: `7${NB}000` }));
+  assert.ok(blocks.at(-3).endsWith(`${t('result.package.title')}\n${t('package.architecture')}`));
+  // the fee with the note shown under it, then the gift (Առանձնատուն, architectural design)
+  assert.equal(blocks.at(-2), `${t('result.fee', { fee: `7${NB}000` })}\n${t('result.note')}`);
+  assert.equal(blocks.at(-1), t('result.giftCopy'));
   // numbered questions, no interior answers, no contact data
   assert.match(blocks[1], /^2\. /);
   assert.ok(!text.includes(t('i.spaceType.title')));
@@ -66,7 +68,8 @@ test('interior: answers with notes, package and the total, in Russian and Englis
     assert.ok(text.includes(`${t('i.occupants.children')}: 5 և 9 տարեկան`), lang);
     assert.ok(text.includes(`${t('i.result.title')}\n${t('i.pkg.i2')}`), lang);
     // 70.5 m², i2: 70.5 × (9000 + 16000 / (1 + (70.5/40)³)) = 808 7xx → 809 000 after rounding
-    assert.ok(text.endsWith(t('i.result.total', { total: `809${NB}000` })), lang);
+    assert.ok(text.endsWith([t('i.result.total', { total: `809${NB}000` }), t('i.result.revisions'), t('i.result.final')].join('\n')), lang);
+    assert.ok(!text.includes(t('result.giftCopy')) && !text.includes(t('result.giftConditions')), `${lang}: no gift for interior`);
     assert.ok(!text.includes(t('package.supervision')), lang);
     assert.ok(!text.includes(t('q.type.title')), lang);
   }
@@ -75,7 +78,7 @@ test('interior: answers with notes, package and the total, in Russian and Englis
 test('interior range packages copy the range shown on the page', () => {
   const t = tFor('hy');
   assert.equal(estimateText(content, { ...INTERIOR, interiorPackage: 'i3', areaM2: 70 }, t),
-    t('i.result.range', { total: `1${NB}400${NB}000`, totalMax: `2${NB}450${NB}000` }));
+    [t('i.result.range', { total: `1${NB}400${NB}000`, totalMax: `2${NB}450${NB}000` }), t('i.result.revisions'), t('i.result.final')].join('\n'));
 });
 
 test('skipped questions are left out; no package means no package and no price', () => {

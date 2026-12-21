@@ -1,10 +1,12 @@
 // The text the visitor can copy on the result page: the questions on their path with their answers,
-// the chosen package and the estimate, in the interface language. Pure functions, no DOM.
+// the chosen package, the estimate with the notes shown under it and the gift state, in the interface
+// language. Pure functions, no DOM. The gift state and the notes come from result-state.js, as on the page.
 // Nothing is sent anywhere: the visitor decides what to do with the copied text.
 import * as flow from './flow.js';
 import { calculateFee } from './pricing.js';
 import { interiorEstimate } from './interior-pricing.js';
 import { formatFee, formatArea, feeTitle } from './format.js';
+import { giftState, giftPackageOptions, feeNotes, INTERIOR_NOTES } from './result-state.js';
 
 const filled = (s) => typeof s === 'string' && s.trim() ? s.trim() : '';
 const num = (n) => formatFee(n);
@@ -67,22 +69,32 @@ function answerText(content, spec, key, answers, t, lang) {
   }
 }
 
-// The estimate line, exactly as the result page shows it, or '' before a package is chosen.
+// The estimate and the notes under it, exactly as the result page shows them at this moment:
+// architecture: nothing before a package is chosen, else the fee, the package note and the rate note;
+// interior: the total or range once a package is chosen, and the two notes the page always shows.
 export function estimateText(content, answers, t) {
   const a = flow.activeAnswers(content, answers);
   if (a.service === 'interior') {
-    const q = interiorEstimate(a.areaM2, a.interiorPackage);
-    if (!q) return '';
-    const total = num(q.total);
-    return q.totalMax ? t('i.result.range', { total, totalMax: num(q.totalMax) }) : t('i.result.total', { total });
+    const pkg = content.interior.packages.find((p) => p.value === a.interiorPackage);
+    const q = pkg ? interiorEstimate(a.areaM2, a.interiorPackage) : null;
+    const total = q && num(q.total);
+    const line = !q ? '' : q.totalMax ? t('i.result.range', { total, totalMax: num(q.totalMax) }) : t('i.result.total', { total });
+    return [line, ...INTERIOR_NOTES.map((k) => t(k))].filter(Boolean).join('\n');
   }
   const price = calculateFee(a);
   if (!price) return '';
-  const pkg = content.result.packages.options.find((o) => o.value === price.package);
-  return [feeTitle(t, price), pkg && pkg.note ? t(pkg.note) : ''].filter(Boolean).join('\n');
+  return [feeTitle(t, price), ...feeNotes(content, price).map((k) => t(k))].join('\n');
 }
 
-// The whole text: numbered questions with answers, then the package and the estimate.
+// The gift as the result page states it: a short line, the packages that include it, or ''.
+export function giftText(content, answers, t) {
+  const state = giftState(content, flow.activeAnswers(content, answers));
+  if (state === 'gift') return t('result.giftCopy');
+  if (state === 'conditions') return [t('result.giftConditions'), ...giftPackageOptions(content).map((o) => t(o.label))].join('\n');
+  return '';
+}
+
+// The whole text: numbered questions with answers, then the package, the estimate and the gift.
 export function buildCopyText(content, answers, t, lang) {
   const a = flow.activeAnswers(content, answers);
   const blocks = [];
@@ -103,5 +115,7 @@ export function buildCopyText(content, answers, t, lang) {
   if (pkg) blocks.push(`${blocks.length + 1}. ${t(interior ? 'i.result.title' : content.result.packages.title)}\n${t(pkg.label)}`);
   const estimate = estimateText(content, answers, t);
   if (estimate) blocks.push(estimate);
+  const gift = giftText(content, answers, t);
+  if (gift) blocks.push(gift);
   return blocks.join('\n\n');
 }
