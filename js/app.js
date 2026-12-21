@@ -80,7 +80,9 @@ function render(opts = {}) {
   const ctx = makeCtx(null);
   document.documentElement.lang = state.lang;
   document.title = t('app.title');
-  root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main));
+  // the privacy notice: only on the first screen, after its form
+  const note = state.screen === content.screens[0].id ? h('p', { class: 'privacy-note' }, t('privacy.note')) : null;
+  root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main, note));
 
   if (opts.keepScroll) window.scrollTo(0, scrollY);
   else window.scrollTo(0, 0);

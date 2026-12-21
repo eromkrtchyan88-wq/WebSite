@@ -251,6 +251,9 @@ async function openInterior(page, H, extra = {}) {
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
+const lum = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const L = ([r, g, b]) => 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+const contrast = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 const ru = JSON.parse(readFileSync(new URL('../../content/i18n/ru.json', import.meta.url), 'utf8'));
 const en = JSON.parse(readFileSync(new URL('../../content/i18n/en.json', import.meta.url), 'utf8'));
@@ -757,6 +760,48 @@ const scenarios = [
     await page.clock.runFor('01:00');
     await H.expectScreen('service');
     assert.equal(await page.evaluate(() => localStorage.getItem('design-questionnaire.v2')), null);
+  }],
+  // ---- the privacy notice on the first screen (fix plan A2) ----
+  ['privacy notice: only after the first screen’s form, in the chosen language, 13 px #696969', async (H, page) => {
+    const note = () => page.locator('#main > p.privacy-note');
+    await H.expectScreen('service');
+    for (const [label, d] of [['ՀՅ', hy], ['РУ', ru], ['EN', en]]) {
+      await switchLang(page, label);
+      assert.equal(await note().count(), 1);
+      assert.equal(await note().textContent(), d['privacy.note']);
+      assert.ok(await note().isVisible());
+      const m = await page.evaluate(() => {
+        const p = document.querySelector('#main > p.privacy-note'), form = document.querySelector('#main > form.screen');
+        const cs = getComputedStyle(p), r = p.getBoundingClientRect(), f = form.getBoundingClientRect();
+        let el = p, bg; while (el) { bg = getComputedStyle(el).backgroundColor; if (bg !== 'rgba(0, 0, 0, 0)') break; el = el.parentElement; }
+        const hit = document.elementFromPoint(r.left + 4, r.top + 4);
+        return {
+          prevIsForm: p.previousElementSibling === form, font: cs.fontSize, lh: cs.lineHeight, color: cs.color, mt: cs.marginTop,
+          ff: cs.fontFamily, formFf: getComputedStyle(form).fontFamily, bg, width: r.width, formWidth: f.width, left: r.left, formLeft: f.left,
+          hitOk: hit === p, fixed: [...document.querySelectorAll('*')].some((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)),
+          bottom: r.bottom, vh: innerHeight, docH: document.documentElement.scrollHeight
+        };
+      });
+      assert.ok(m.prevIsForm, 'right after the form');
+      assert.deepEqual([m.font, m.lh, m.color, m.mt], ['13px', '18.85px', 'rgb(105, 105, 105)', '12px']);
+      assert.equal(m.ff, m.formFf, 'same font');
+      assert.equal(m.bg, 'rgb(233, 233, 233)');
+      assert.ok(contrast([105, 105, 105], [233, 233, 233]) >= 4.5);
+      assert.ok(Math.abs(m.width - m.formWidth) < 1 && Math.abs(m.left - m.formLeft) < 1, 'same width as the form');
+      assert.ok(m.hitOk, 'nothing covers it'); assert.ok(!m.fixed, 'no fixed or sticky layer');
+      if (!DESKTOP) assert.ok(m.bottom <= m.vh && m.docH <= m.vh, `fits 390 × 844 without scrolling (${label})`);
+    }
+    await switchLang(page, 'ՀՅ');
+    await H.tap('service.architecture'); await H.expectScreen('type');
+    assert.equal(await note().count(), 0, 'not on the next screen');
+    await H.back(); await H.expectScreen('service');
+    assert.equal(await note().count(), 1, 'back on the first screen');
+    await H.tap('service.interior'); await H.expectScreen('spaceType');
+    assert.equal(await page.locator('.privacy-note').count(), 0);
+  }],
+  ['privacy notice is not on the result pages', async (H, page) => {
+    await openResult(page, H, READY);
+    assert.equal(await page.locator('.privacy-note').count(), 0);
   }],
   ['old progress from the request version opens on the result page without contact data', async (H, page) => {
     await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
