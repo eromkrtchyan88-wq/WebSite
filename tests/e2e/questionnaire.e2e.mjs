@@ -249,6 +249,8 @@ async function openInterior(page, H, extra = {}) {
 }
 
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 const ru = JSON.parse(readFileSync(new URL('../../content/i18n/ru.json', import.meta.url), 'utf8'));
 const en = JSON.parse(readFileSync(new URL('../../content/i18n/en.json', import.meta.url), 'utf8'));
@@ -681,6 +683,80 @@ const scenarios = [
     await page.clock.fastForward('02:00:00');
     await H.expectScreen('service');
     assert.equal((await stored(page))?.answers?.service, undefined);
+  }],
+  // ---- the 24-hour limit counts from the last real change of an answer (fix plan A1, T5–T8) ----
+  ['T5 open page: 24 h after the last answer the draft is cleared within 60 s', async (H, page) => {
+    await page.clock.install();
+    await page.reload();
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800');
+    const at = Date.parse((await stored(page)).updatedAt);
+    await page.clock.pauseAt(at + DAY);                          // exactly 24 hours: still kept
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));   // checked at this very moment
+    await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '800');
+    await page.clock.runFor('01:00');                            // within the next 60 seconds
+    await H.expectScreen('service');
+    assert.equal(await page.evaluate(() => localStorage.getItem('design-questionnaire.v2')), null, 'no stored draft');
+  }],
+  ['T6 reopening at 23 h restores the draft without extending it; at 24 h + 1 min it is gone', async (H, page) => {
+    await page.clock.install();
+    await page.reload();
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800');
+    const at = (await stored(page)).updatedAt;
+    await page.goto('about:blank');                              // the page is closed
+    await page.clock.pauseAt(Date.parse(at) + 23 * HOUR);
+    await page.goto(BASE);                                       // reopened: restored
+    await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '800');
+    await switchLang(page, 'EN'); await switchLang(page, 'ՀՅ');
+    await H.back(); await H.expectScreen('type'); await H.tap('type.house');   // the same answer again
+    await page.clock.runFor(500); await H.expectScreen('land');
+    await page.reload(); await H.expectScreen('land');
+    assert.equal((await stored(page)).updatedAt, at, 'reopening, language and the same answer keep the time');
+    await page.goto('about:blank');
+    await page.clock.setSystemTime(Date.parse(at) + DAY + 60000);
+    await page.goto(BASE);
+    await H.expectScreen('service');
+    const s = await stored(page);
+    assert.deepEqual(s.answers, {});
+    assert.notEqual(s.updatedAt, at);
+  }],
+  ['T7 open page, only moving between screens: cleared at 24 h + 1 min after the answer', async (H, page) => {
+    await page.clock.install();
+    await page.reload();
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800'); await H.next();
+    await H.expectScreen('start');
+    const at = (await stored(page)).updatedAt;
+    for (const h of [6, 12, 18, 23]) {
+      await page.clock.pauseAt(Date.parse(at) + h * HOUR);
+      await H.back(); await H.expectScreen('land');
+      await H.next(); await H.expectScreen('start');
+      await switchLang(page, 'РУ'); await switchLang(page, 'ՀՅ');
+      await page.reload(); await H.expectScreen('start');
+      assert.equal((await stored(page)).updatedAt, at, `navigation at +${h} h keeps the time`);
+    }
+    await page.clock.pauseAt(Date.parse(at) + DAY + 1000);
+    await page.clock.runFor('01:00');
+    await H.expectScreen('service');
+    assert.equal(await page.evaluate(() => localStorage.getItem('design-questionnaire.v2')), null);
+  }],
+  ['T8 a draft saved by the earlier version keeps its own time and still ends 24 h after it', async (H, page) => {
+    await page.clock.install();
+    const old = new Date(Date.now() - 5 * HOUR).toISOString();
+    await page.evaluate((u) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+      v: 1, updatedAt: u, lang: 'hy', screen: 'land', answers: { service: 'architecture', type: 'house', land: { value: 700, flag: null } }
+    })), old);
+    await page.reload();
+    await H.expectScreen('land');
+    assert.equal(await page.inputValue('#num'), '700');
+    assert.equal((await stored(page)).updatedAt, old, 'opening does not renew the time');
+    await page.clock.pauseAt(Date.parse(old) + DAY + 1000);
+    await page.clock.runFor('01:00');
+    await H.expectScreen('service');
+    assert.equal(await page.evaluate(() => localStorage.getItem('design-questionnaire.v2')), null);
   }],
   ['old progress from the request version opens on the result page without contact data', async (H, page) => {
     await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({

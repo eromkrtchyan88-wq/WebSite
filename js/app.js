@@ -2,7 +2,7 @@
 // Answers stay in the visitor's browser: nothing is sent to any server.
 import { CONFIG } from './config.js';
 import * as flow from './flow.js';
-import { loadState, saveState, clearState, clearOldKeys, isExpired } from './state.js';
+import { loadState, saveState, setAnswer, clearOldKeys, isExpired } from './state.js';
 import { createI18n } from './i18n.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
 import { renderResult } from './result.js';
@@ -20,13 +20,14 @@ let view = {};            // transient UI state for the current screen (not save
 let changeListeners = [];
 let advancing = false;
 
+// Keeps the progress. The 24-hour limit counts from the last real change of an answer (setAnswer),
+// so opening, reloading, moving between screens or changing the language does not extend it.
 function save() {
-  state.updatedAt = new Date().toISOString();
   saveState(storageKey, state);
 }
 
 function freshState(lang) {
-  return { v: 1, lang, screen: content.screens[0].id, answers: {} };
+  return { v: 1, lang, screen: content.screens[0].id, answers: {}, updatedAt: new Date().toISOString() };
 }
 
 function makeCtx(spec) {
@@ -38,7 +39,7 @@ function makeCtx(spec) {
     progress: flow.progress(content, state.screen, state.answers),
     showProgress: true,
     canBack: !!flow.prevScreenId(content, state.screen, state.answers),
-    set(key, value) { state.answers[key] = value; save(); },
+    set(key, value) { setAnswer(state, key, value); save(); },
     changed() { changeListeners.forEach((fn) => fn()); },
     onChange(fn) { changeListeners.push(fn); },
     rerender: (opts) => render(opts),
@@ -146,15 +147,18 @@ async function boot() {
   t = await createI18n(state.lang);
   render({ focusTitle: false });
 
-  // answers left for longer than the limit are cleared, also when the tab stays open
+  // answers left for longer than the limit are cleared, also when the tab stays open:
+  // checked every minute and at once when a hidden or sleeping page comes back
   const expire = () => {
     if (!isExpired(state, CONFIG.storageMaxAgeMs)) return;
-    clearState(storageKey);
+    loadState(storageKey, CONFIG.storageMaxAgeMs); // removes only an expired or broken record, nothing else
     state = freshState(state.lang);
     view = {};
     render({ focusTitle: false });
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') expire(); });
+  window.addEventListener('pageshow', expire);
+  window.addEventListener('focus', expire);
   setInterval(expire, 60 * 1000);
 }
 

@@ -4,9 +4,21 @@
 // Old fields from earlier versions (contact details, ad labels, request ids): never kept.
 const DROPPED = ['utm', 'estimateIds', 'confirmGift', 'requestId', 'showRequestId'];
 
+// A time later than now (beyond a small clock correction) cannot come from a real change: treated as broken.
+const FUTURE_SLACK_MS = 60 * 1000;
+
 export function isExpired(data, maxAgeMs, now = Date.now()) {
-  const at = data && Date.parse(data.updatedAt);
-  return !Number.isFinite(at) || now - at > maxAgeMs || at - now > maxAgeMs;
+  const at = data && typeof data.updatedAt === 'string' ? Date.parse(data.updatedAt) : NaN;
+  return !Number.isFinite(at) || now - at > maxAgeMs || at - now > FUTURE_SLACK_MS;
+}
+
+// Stores one answer. The time of the last change moves only when the value really changes,
+// so choosing the same answer again does not extend the limit. Returns true when it changed.
+export function setAnswer(state, key, value, now = Date.now()) {
+  const changed = JSON.stringify(state.answers[key]) !== JSON.stringify(value);
+  state.answers[key] = value;
+  if (changed) state.updatedAt = new Date(now).toISOString();
+  return changed;
 }
 
 export function loadState(storageKey, maxAgeMs, now = Date.now()) {
