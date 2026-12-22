@@ -40,7 +40,12 @@ export function renderHeader(ctx) {
         ]))
     : null;
 
-  return h('header', { class: 'top' }, ctx.showProgress ? bar : h('div', { class: 'progress progress-empty' }), h('div', { class: 'topbar' }, langs));
+  // only after a language file failed to load: asks for that language again
+  const retry = ctx.langRetry
+    ? h('button', { type: 'button', class: 'lang-retry', id: 'lang-retry', 'data-lang': ctx.langRetry, onclick: () => ctx.setLang(ctx.langRetry) }, ctx.retryLabel)
+    : null;
+
+  return h('header', { class: 'top' }, ctx.showProgress ? bar : h('div', { class: 'progress progress-empty' }), h('div', { class: 'topbar' }, retry, langs));
 }
 
 function counter(ctx, { value, min = 0, max = 99, label, onChange, id }) {
@@ -93,6 +98,13 @@ function optionImage(ctx, spec, value) {
 
 // ---------- body renderers by kind ----------
 
+// "No name, phone, address …" under a free-text field, read out with the field.
+function noPersonal(ctx, input) {
+  const id = input.id + '-privacy';
+  input.setAttribute('aria-describedby', id);
+  return h('p', { class: 'field-privacy', id }, ctx.t('common.noPersonal'));
+}
+
 const bodies = {
   choice(ctx, spec) {
     const key = ctx.key;
@@ -123,7 +135,7 @@ const bodies = {
           value: ctx.answers[key + ':text'] || ''
         });
         input.addEventListener('input', () => { ctx.set(key + ':text', input.value); ctx.changed(); });
-        group.append(h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'opt-text' }, ctx.t(opt.text.label)), input));
+        group.append(h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'opt-text' }, ctx.t(opt.text.label)), input, noPersonal(ctx, input)));
       }
     }
     return group;
@@ -161,7 +173,7 @@ const bodies = {
           value: ctx.answers[key + ':text'] || ''
         });
         input.addEventListener('input', () => { ctx.set(key + ':text', input.value); ctx.changed(); });
-        group.append(h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'opt-text' }, ctx.t(opt.text.label)), input));
+        group.append(h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'opt-text' }, ctx.t(opt.text.label)), input, noPersonal(ctx, input)));
       }
     }
     const hint = spec.hint || (spec.max ? null : 'common.multiHint');
@@ -242,7 +254,7 @@ const bodies = {
     input.addEventListener('input', () => { ctx.set(key, { ...get(), community: input.value }); ctx.changed(); });
     return h('div', { class: 'stack' },
       h('label', { class: 'field-label', for: 'region' }, ctx.t('q.location.region')), select,
-      h('label', { class: 'field-label', for: 'community' }, ctx.t('q.location.community')), input);
+      h('label', { class: 'field-label', for: 'community' }, ctx.t('q.location.community')), input, noPersonal(ctx, input));
   },
 
   counter(ctx, spec) {
@@ -271,7 +283,7 @@ const bodies = {
     });
     input.addEventListener('input', () => { ctx.set(key, input.value); ctx.changed(); });
     // a visible label above the field (interior 02 for a shop: what kind of shop)
-    return spec.label ? h('div', null, h('label', { class: 'field-label', for: 'text' }, ctx.t(spec.label)), input) : input;
+    return h('div', null, spec.label ? h('label', { class: 'field-label', for: 'text' }, ctx.t(spec.label)) : null, input, noPersonal(ctx, input));
   },
 
   rooms(ctx, spec) {
@@ -331,7 +343,7 @@ const bodies = {
         ctx.rerender({ keepScroll: true, focus: '#add-space' });
       });
       wrap.append(h('div', { class: 'add-form' },
-        h('label', { class: 'field-label', for: 'custom-name' }, ctx.t(spec.addName || 'rooms.addName')), name,
+        h('label', { class: 'field-label', for: 'custom-name' }, ctx.t(spec.addName || 'rooms.addName')), name, noPersonal(ctx, name),
         h('div', { class: 'add-qty' }, h('span', { class: 'field-label' }, ctx.t('rooms.addQty')),
           counter(ctx, { value: 1, min: 1, max: 99, label: ctx.t('rooms.addQty'), onChange: (n) => { qty = n; } })),
         h('div', { class: 'add-actions' },
@@ -391,7 +403,7 @@ function extraField(ctx, spec) {
     value: typeof ctx.answers[key] === 'string' ? ctx.answers[key] : ''
   });
   input.addEventListener('input', () => { ctx.set(key, input.value); });
-  return h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'extra' }, ctx.t(spec.extra.label)), input);
+  return h('div', { class: 'option-extra' }, h('label', { class: 'field-label', for: 'extra' }, ctx.t(spec.extra.label)), input, noPersonal(ctx, input));
 }
 
 function showsNext(ctx, spec) {

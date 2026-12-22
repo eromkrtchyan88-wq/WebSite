@@ -2,9 +2,10 @@
   "name": "design-questionnaire",
   "private": true,
   "type": "module",
-  "description": "Static questionnaire site. No build step; package.json only holds test commands.",
+  "description": "Static questionnaire site. The page needs no build; npm run build only copies the files to publish into dist/.",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "build": "node tools/build.mjs",
     "serve": "python3 -m http.server 8080",
     "translations": "node tools/translations-review.mjs"
   }

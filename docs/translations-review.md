@@ -5,30 +5,28 @@ To change a text, edit the JSON file of that language (same key), then run the c
 
 `{fee}`, `{payment}`, `{item}` are filled in by the site; keep them as they are.
 
-The email to you is always in Armenian, so the `mail.*` and `type.short.*` texts exist only in `hy.json`
-and are not listed here.
-
-## Check these first (gift condition, result, confirmation)
+## Check these first (gift condition, result)
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր։ | Концепция дизайн-проекта — в подарок. | Design-project concept as a gift. |
+| `gift.note` | Ինտերիերի դիզայնի կոնցեպտը նվեր | Концепция дизайна интерьера — в подарок | Interior design concept as a gift |
 | `q.prefs.houseNote` | **MISSING** | **MISSING** | **MISSING** |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
 | `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
-| `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
+| `result.priceNote` | Արժեքը նախնական է։ Շինարարության նախահաշիվը ներառված չէ։ Վերջնական արժեքն ու աշխատանքի ծավալը սահմանվում են պայմանագրով։ | Стоимость предварительная. Смета на строительство не включена. Окончательная стоимость и объём работ определяются договором. | This is a preliminary estimate. A construction cost estimate is not included. The contract sets the final fee and scope of work. |
+| `result.extraSpecialists` | Արժեքը նախնական է։ Կոնստրուկտորի և ինժեների ծառայությունները վճարվում են առանձին։ Շինարարության նախահաշիվը ներառված չէ։ Վերջնական արժեքն ու աշխատանքի ծավալը սահմանվում են պայմանագրով։ | Стоимость предварительная. Услуги конструктора и инженера оплачиваются отдельно. Смета на строительство не включена. Окончательная стоимость и объём работ определяются договором. | This is a preliminary estimate. Structural and building services engineering fees are separate. A construction cost estimate is not included. The contract sets the final fee and scope of work. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
-| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
-| `contact.failed` | Հայտը չուղարկվեց։ Խնդրում ենք փորձել կրկին։ | Заявка не отправлена. Пожалуйста, попробуйте ещё раз. | The request was not sent. Please try again. |
-| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
+| `reach.copy` | Պատճենել պատասխանները | Скопировать ответы | Copy answers |
 | `q.payment.subtitle` | Սա նախընտրություն է, պայմանները կհստակեցնենք պայմանագրում։ | Это предпочтение, условия мы уточним в договоре. | This is a preference; we will set the terms in the contract. |
 
 ## Interface and navigation
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
+| `nav.step` | Քայլ | Шаг | Step |
+| `app.estimate` | Մոտավոր արժեք | Примерная стоимость | Estimated cost |
 | `app.title` | Նախագծման մոտավոր արժեքը | Ориентировочная стоимость проектирования | Approximate design cost |
 | `lang.switch` | Լեզու | Язык | Language |
 | `lang.hy` | ՀՅ | ՀՅ | ՀՅ |
@@ -46,6 +44,7 @@ and are not listed here.
 | `common.no` | Ոչ | Нет | No |
 | `common.noPriceEffect` | Չի ազդում սակագնի վրա | Не влияет на тариф | Does not affect the rate |
 | `common.multiHint` | Կարող եք ընտրել մի քանիսը | Можно выбрать несколько | You can choose more than one |
+| `common.noPersonal` | Մի՛ նշեք անուն, հեռախոսահամար, ճշգրիտ հասցե կամ այլ անձի տվյալներ։ | Не указывайте имя, телефон, точный адрес или данные других лиц. | Don’t enter a name, phone number, exact address or anyone else’s personal details. |
 | `unit.m2` | մ² | м² | m² |
 | `common.other` | Այլ | Другое | Other |
 | `unit.people` | մարդ | чел. | people |
@@ -233,21 +232,24 @@ and are not listed here.
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Դիզայն-նախագծի կոնցեպտը՝ նվեր։ | Концепция дизайн-проекта — в подарок. | Design-project concept as a gift. |
+| `gift.note` | Ինտերիերի դիզայնի կոնցեպտը նվեր | Концепция дизайна интерьера — в подарок | Interior design concept as a gift |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
 | `result.feeBetween` | Նախագծման նախնական սակագին՝ {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: {fee}–{max} драмов/м² | Preliminary design rate: {fee}–{max} AMD/m² |
+| `result.totalFrom` | ՁԵՐ նախագծի նախնական արժեքը՝ սկսած {total} դրամից։ | Предварительная стоимость вашего проекта: от {total} драмов. | Estimated cost of your design project: from {total} AMD. |
 | `result.package.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
 | `result.package.hint` | Ընտրեք տարբերակ՝ սակագինը տեսնելու համար։ | Выберите вариант, чтобы увидеть тариф. | Choose an option to see the rate. |
-| `result.extraSpecialists` | + կից մասնագետների գնառաջարկ (կոնստրուկտոր, ինժեներ) | + предложение смежных специалистов (конструктор, инженер) | + a quote from the related specialists (structural engineer, engineer) |
+| `result.extraSpecialists` | Արժեքը նախնական է։ Կոնստրուկտորի և ինժեների ծառայությունները վճարվում են առանձին։ Շինարարության նախահաշիվը ներառված չէ։ Վերջնական արժեքն ու աշխատանքի ծավալը սահմանվում են պայմանագրով։ | Стоимость предварительная. Услуги конструктора и инженера оплачиваются отдельно. Смета на строительство не включена. Окончательная стоимость и объём работ определяются договором. | This is a preliminary estimate. Structural and building services engineering fees are separate. A construction cost estimate is not included. The contract sets the final fee and scope of work. |
+| `result.priceNote` | Արժեքը նախնական է։ Շինարարության նախահաշիվը ներառված չէ։ Վերջնական արժեքն ու աշխատանքի ծավալը սահմանվում են պայմանագրով։ | Стоимость предварительная. Смета на строительство не включена. Окончательная стоимость и объём работ определяются договором. | This is a preliminary estimate. A construction cost estimate is not included. The contract sets the final fee and scope of work. |
 | `result.unknownNote` | Կճշգրտվի խորհրդատվության ժամանակ։ | Уточним во время консультации. | We will clarify it during the consultation. |
-| `result.note` | Վերջնական սակագինը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательный тариф мы уточним после обсуждения вашей заявки. | We will confirm the final rate after discussing your request. |
 | `result.noteFrom` | Ճշգրիտ սակագինը կախված է այն ընտրություններից, որոնց պատասխանել եք «Դեռ չգիտեմ»։ | Точный тариф зависит от вопросов, на которые вы ответили «Пока не знаю». | The exact rate depends on the questions you answered with “I don't know yet”. |
 | `result.payment` | Վճարման նախընտրություն՝ {payment} | Предпочтение по оплате: {payment} | Payment preference: {payment} |
 | `result.changePayment` | Փոխել | Изменить | Change |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
-| `result.giftTitle` | Շնորհավորում ենք՝ դուք կստանաք դիզայն նախագծի կոնցեպտը անվճար։ | Поздравляем — вы получите концепцию дизайн-проекта бесплатно. | Congratulations — you will get the design-project concept for free. |
+| `result.giftTitle` | Ինտերիերի դիզայնի կոնցեպտը նվեր տվյալ փաթեթում | Концепция дизайна интерьера — в подарок в этом пакете | Interior design concept as a gift with this package |
 | `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
+| `result.giftConditions` | Ինտերիերի դիզայնի կոնցեպտը նվեր հետևյալ փաթեթներում. | Концепция дизайна интерьера — в подарок в следующих пакетах: | Interior design concept as a gift with these packages: |
+| `result.giftCopy` | Նվեր՝ ինտերիերի դիզայնի կոնցեպտ | Подарок: концепция дизайна интерьера | Gift: interior design concept |
 | `gift.item.moodboard` | մուդբորդ (moodboard) | мудборд (moodboard) | moodboard |
 | `gift.item.furnitureDrawing` | կահույքի գծագիր՝ ընդհանուր չափերով | чертёж мебели с общими размерами | furniture drawing with overall dimensions |
 | `gift.item.furnitureExamples` | կահույքի օրինակներ | примеры мебели | furniture examples |
@@ -258,43 +260,22 @@ and are not listed here.
 | `result.designIncluded` | Ի՞նչ է ներառված նախագծման մեջ | Что входит в проектирование? | What does the design include? |
 | `result.tariffIncluded` | Ի՞նչ է ներառում սակագինը | Что входит в тариф | What the rate includes |
 | `_TODO_design.item` | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. | TODO: design.item.* below is placeholder text, not final. |
-| `result.send` | Ուղարկել հայտը մասնագետին | Отправить заявку специалисту | Send the request to a specialist |
 | `result.restart` | Սկսել նորից | Начать заново | Start over |
 | `result.restartConfirm` | Պատասխանները կջնջվեն։ Շարունակե՞լ | Ответы будут удалены. Продолжить? | Your answers will be deleted. Continue? |
 | `result.restartYes` | Այո, սկսել նորից | Да, начать заново | Yes, start over |
 | `result.restartNo` | Չեղարկել | Отмена | Cancel |
 
-## Contact screen
+## Result screen · copy answers and contact links
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `contact.title` | Ինչպե՞ս կապվենք ՁԵԶ հետ։ | Как с вами связаться? | How should we contact you? |
-| `contact.subtitle` | Ընտրեք մեկ եղանակ։ | Выберите один способ. | Choose one way. |
-| `contact.method.call` | Զանգ | Звонок | Phone call |
-| `contact.method.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
-| `contact.method.viber` | Viber | Viber | Viber |
-| `contact.method.telegram` | Telegram | Telegram | Telegram |
-| `contact.method.email` | Էլ․ փոստ | Эл. почта | Email |
-| `contact.phone` | Հեռախոսահամար | Номер телефона | Phone number |
-| `contact.countryCode` | Երկրի կոդ | Код страны | Country code |
-| `contact.email` | Էլ․ փոստ | Эл. почта | Email |
-| `contact.callUs` | Կամ զանգահարեք մեզ՝ | Или позвоните нам: | Or call us: |
-| `contact.privacy` | ՁԵՐ տվյալները կօգտագործվեն միայն այս հայտին պատասխանելու համար։ | Ваши данные будут использованы только для ответа на эту заявку. | Your details will be used only to respond to this request. |
-| `contact.send` | Ուղարկել հայտը | Отправить заявку | Send request |
-| `contact.errPhone` | Ստուգեք հեռախոսահամարը | Проверьте номер телефона | Check the phone number |
-| `contact.errEmail` | Ստուգեք էլ․ փոստը | Проверьте адрес эл. почты | Check the email address |
-| `contact.failed` | Հայտը չուղարկվեց։ Խնդրում ենք փորձել կրկին։ | Заявка не отправлена. Пожалуйста, попробуйте ещё раз. | The request was not sent. Please try again. |
-| `contact.retry` | Փորձել կրկին | Попробовать ещё раз | Try again |
-| `contact.sending` | Ուղարկվում է… | Отправка… | Sending… |
-
-## Confirmation screen
-
-| Key | ՀՅ | РУ | EN |
-|---|---|---|---|
-| `confirm.title` | ՁԵՐ հայտը ստացվել է։ Մեկ օրվա ընթացքում կկապվենք ՁԵՐ նշած եղանակով։ | Ваша заявка получена. В течение одного дня мы свяжемся с вами выбранным вами способом. | Your request has been received. We will contact you within one day using the method you chose. |
-| `confirm.home` | Գլխավոր էջ | Главная страница | Home page |
-| `confirm.new` | Լրացնել նոր հայտ | Заполнить новую заявку | Fill in a new request |
-| `confirm.requestId` | Հայտի համարը՝ {id} | Номер заявки: {id} | Request number: {id} |
+| `reach.copy` | Պատճենել պատասխանները | Скопировать ответы | Copy answers |
+| `reach.copied` | Պատճենված է | Скопировано | Copied |
+| `reach.copiedNote` | Պատճենված է՝ ներառյալ ձեր գրած տեքստը։ Մեզ ոչինչ չի ուղարկվել։ Ուղարկելուց առաջ ստուգեք պատճենը։ | Ответы скопированы вместе с введённым текстом. Нам ничего не отправлено. Проверьте текст перед отправкой. | Your answers, including your typed text, have been copied. Nothing has been sent to us. Review the text before sending. |
+| `reach.call` | Զանգահարել | Позвонить | Call |
+| `reach.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
+| `reach.viber` | Viber | Viber | Viber |
+| `reach.email` | Էլ․ հասցե | Эл. почта | Email |
 
 ## Other
 
@@ -305,20 +286,14 @@ and are not listed here.
 | `service.interior` | Ինտերիերի դիզայն | Дизайн интерьера | Interior design |
 | `i.result.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
 | `i.result.hint` | Ընտրեք փաթեթը՝ մոտավոր արժեքը տեսնելու համար։ | Выберите пакет, чтобы увидеть ориентировочную стоимость. | Select a package to see the estimated cost. |
-| `i.result.loading` | Հաշվարկում ենք արժեքը… | Рассчитываем стоимость… | Calculating the cost… |
 | `i.result.total` | ՁԵՐ նախագծի նախնական արժեքը՝ {total} դրամ։ | Предварительная стоимость вашего проекта: {total} драмов. | Estimated cost of your design project: {total} AMD. |
 | `i.result.range` | ՁԵՐ նախագծի նախնական արժեքը՝ {total}–{totalMax} դրամ։ | Предварительная стоимость вашего проекта: {total}–{totalMax} драмов. | Estimated cost of your design project: {total}–{totalMax} AMD. |
-| `i.result.error` | Չհաջողվեց հաշվարկել արժեքը։ Ստուգեք ինտերնետ կապը և փորձեք կրկին։ | Не удалось рассчитать стоимость. Проверьте подключение к интернету и попробуйте ещё раз. | We couldn’t calculate the cost. Check your internet connection and try again. |
-| `i.result.retry` | Փորձել կրկին | Попробовать снова | Try again |
 | `i.result.revisions` | Նախագծման ընթացքում կարող եք նախագիծը փոփոխել առավելագույնը 3 անգամ։ | В процессе проектирования вы можете вносить изменения в проект не более 3 раз. | You may make changes to the project up to three times during the design process. |
 | `i.result.final` | Վերջնական արժեքը կհստակեցնենք ՁԵՐ հայտը քննարկելուց հետո։ | Окончательную стоимость мы уточним после обсуждения вашей заявки. | We’ll confirm the final cost after discussing your request. |
 | `i.result.area` | Մակերես՝ {area} մ² | Площадь: {area} м² | Area: {area} m² |
 | `i.result.package` | Փաթեթ՝ {package} | Пакет: {package} | Package: {package} |
 | `i.result.change` | Փոխել | Изменить | Change |
 | `i.result.included` | Ի՞նչ է ներառված | Что входит? | What’s included? |
-| `i.revised.title` | Արժեքը թարմացվել է։ | Стоимость обновилась. | The estimate has been updated. |
-| `i.revised.question` | Ուղարկե՞լ հայտը այս արժեքով։ | Отправить заявку с этой стоимостью? | Send the request with this estimate? |
-| `i.revised.send` | Ուղարկել նոր արժեքով | Отправить с новой стоимостью | Send with the new estimate |
 | `i.pkg.i1` | Դիզայն և 3D պատկերներ | Дизайн и 3D-визуализация | Design and 3D visuals |
 | `i.pkg.i2` | Դիզայն և էլեկտրականության գծագիր | Дизайн и электрический план | Design and electrical plan |
 | `i.pkg.i3` | Ամբողջական գծագրային փաթեթ | Полный комплект чертежей | Complete drawing package |
@@ -361,7 +336,7 @@ and are not listed here.
 | `i.purpose.banquet` | Բանկետների և միջոցառումների սրահ | Банкетный зал и зал для мероприятий | Banquet and event hall |
 | `i.areaM2.title` | Քանի՞ մ² տարածքի համար է ՁԵԶ անհրաժեշտ դիզայն։ | Для какой площади вам нужен дизайн, в м²? | How many square meters do you need designed? |
 | `i.areaM2.subtitle` | Մուտքագրեք նախագծվող մակերեսը մ²-ով։ Օրինակ՝ 70,5։ | Укажите проектируемую площадь в м². Например: 70,5. | Enter the area to be designed in m². For example: 70.5. |
-| `i.areaM2.error` | Մուտքագրեք դրական թիվ՝ առավելագույնը երկու տասնորդական նիշով։ | Введите положительное число, не более двух знаков после запятой. | Enter a positive number with up to two decimal places. |
+| `i.areaM2.error` | Մուտքագրեք առնվազն 1 մ²՝ առավելագույնը երկու տասնորդական նիշով։ | Введите не менее 1 м², не более двух знаков после запятой. | Enter at least 1 m², with up to two decimal places. |
 | `i.condition.title` | Ի՞նչ վիճակում է այժմ ՁԵՐ տարածքը։ | В каком состоянии сейчас ваше помещение? | What condition is your space in now? |
 | `i.condition.unfinished` | Առանց հարդարման | Без отделки | Unfinished |
 | `i.condition.partial` | Մասնակի հարդարված | С частичной отделкой | Partially finished |
@@ -467,3 +442,8 @@ and are not listed here.
 | `incl.authorSupervision` | Հեղինակային հսկողություն՝ ըստ շինարարական փուլերի | Авторский надзор по этапам строительства | Architect’s supervision at each construction stage |
 | `incl.complianceCheck` | Շինարարության համապատասխանության ստուգում նախագծին | Проверка соответствия строительства проекту | Checking that construction follows the design |
 | `incl.teamConsulting` | Շինարարական թիմի տեխնիկական խորհրդատվություն | Технические консультации строительной команды | Technical advice for the construction team |
+| `privacy.note` | Գինը հաշվարկվում է ձեր սարքում։ Պատասխանները մեզ ինքնաշխատ չեն ուղարկվում։ Եթե բրաուզերը թույլ է տալիս, վերջին փոփոխությունից հետո 24 ժամ կարող եք շարունակել նույն բրաուզերում։ Անձնական տվյալներ մի՛ գրեք։ | Стоимость рассчитывается на вашем устройстве. Ответы не отправляются нам автоматически. Если настройки браузера позволяют, вы можете продолжить в том же браузере в течение 24 часов после последнего изменения. Не вводите персональные данные. | The price is calculated on your device. Your answers are not sent to us automatically. If your browser allows local storage, you can resume in the same browser for 24 hours after your last change. Please don’t enter personal information. |
+| `privacy.infoTitle` | Ինչպես են օգտագործվում տվյալները | Как используются данные | How data is used |
+| `privacy.info.1` | Նույն բրաուզերում շարունակելու համար կայքը ձեր սարքում պահում է լեզուն, ընթացիկ քայլը, պատասխանները և վերջին փոփոխության ժամը։ 24 ժամ անց սևագիրը ջնջվում է հաջորդ ստուգման ժամանակ։ Ավելի շուտ ջնջելու համար ընտրեք «Սկսել նորից» և հաստատեք։ | Чтобы вы могли продолжить в том же браузере, сайт сохраняет на вашем устройстве язык, текущий шаг, ответы и время последнего изменения. По истечении 24 часов черновик удаляется при следующей проверке. Чтобы удалить его раньше, начните заново и подтвердите удаление. | To let you resume in the same browser, the site saves your language, current step, answers and the time of your last change on your device. After 24 hours, the draft is deleted at the next check. To delete it sooner, start over and confirm deletion. |
+| `privacy.info.2` | Կայքը ցուցադրելու և պաշտպանելու համար Cloudflare-ը մշակում է տեխնիկական տվյալներ, այդ թվում՝ IP հասցեն, հարցման հասցեն, ժամը և բրաուզերի տվյալները։ Մշակումը կարող է կատարվել ՀՀ-ից դուրս։ Կայքում այցելությունների վերլուծություն միացված չէ։ | Для работы и защиты сайта Cloudflare обрабатывает технические данные, включая IP-адрес, адрес и время запроса, сведения о браузере. Обработка возможна за пределами Армении. Аналитика посещений на сайте не подключена. | To deliver and protect the site, Cloudflare processes technical data, including your IP address, the requested URL, the time of the request and browser information. Processing may take place outside Armenia. Visitor analytics is not enabled on this site. |
+| `privacy.info.3` | Գինը տեսնելու համար կապի տվյալներ պետք չեն։ Կապի հղումը կարող է բացել արտաքին ծառայություն, որի կանոնները գործում են այն բացելու պահից։ Դուք եք որոշում՝ ինչ ուղարկել։ Ձեր տրամադրած տեղեկությունն օգտագործում ենք հարցին պատասխանելու համար և պահում այնքան, որքան անհրաժեշտ է այդ նպատակին, եթե օրենքով այլ բան չի պահանջվում։ Առանց կապի միջոցի չենք կարող պատասխանել ձեզ։ Ձեր տվյալներին ծանոթանալու, դրանք ուղղելու, ջնջելու, մշակումը դադարեցնելու կամ համաձայնությունը հետ կանչելու համար գրեք {email}։ Կարող եք դիմել նաև լիազոր մարմնին կամ դատարան։ | Для расчёта стоимости контактные данные не нужны. Ссылка для связи может открыть сторонний сервис, правила которого действуют с момента открытия. Вы решаете, что отправить. Мы используем предоставленные сведения для ответа и храним их лишь столько, сколько для этого необходимо, если закон не требует иного. Без обратного контакта мы не сможем ответить. Чтобы получить доступ к своим данным, исправить или удалить их, прекратить обработку или отозвать согласие, напишите на {email}. Вы также можете обратиться в уполномоченный орган или суд. | You can see the price without providing contact details. A contact link may open an external service whose terms apply when it opens. You choose what to send. We use the information you provide to answer your inquiry and keep it only as long as needed for that purpose, unless the law requires otherwise. We cannot reply without a way to reach you. To access, correct or delete your data, stop processing or withdraw consent, email {email}. You can also contact the competent authority or a court. |

@@ -1279,6 +1279,9 @@
         {
           "value": "concept",
           "label": "package.concept",
+          "notes": [
+            "result.priceNote"
+          ],
           "includes": [
             {
               "label": "incl.study"
@@ -1300,6 +1303,9 @@
         {
           "value": "architecture",
           "label": "package.architecture",
+          "notes": [
+            "result.priceNote"
+          ],
           "includes": [
             {
               "label": "incl.study"
@@ -1332,7 +1338,9 @@
         {
           "value": "full",
           "label": "package.full",
-          "note": "result.extraSpecialists",
+          "notes": [
+            "result.extraSpecialists"
+          ],
           "includes": [
             {
               "label": "incl.study"
@@ -1376,7 +1384,9 @@
         {
           "value": "supervision",
           "label": "package.supervision",
-          "note": "result.extraSpecialists",
+          "notes": [
+            "result.extraSpecialists"
+          ],
           "includes": [
             {
               "label": "incl.study"
@@ -1431,12 +1441,20 @@
         {
           "value": "unknown",
           "label": "common.dontKnow",
-          "note": "result.unknownNote"
+          "notes": [
+            "result.unknownNote",
+            "result.priceNote"
+          ]
         }
       ]
     },
     "giftTypes": [
       "house"
+    ],
+    "giftPackages": [
+      "architecture",
+      "full",
+      "supervision"
     ],
     "giftIncluded": {
       "intro": "result.giftIntro",

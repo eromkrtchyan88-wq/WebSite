@@ -285,6 +285,20 @@ test('area (03): decimals with comma or point, invalid input blocks "Առաջ"',
   assert.ok(!done('areaM2', { ...a, areaM2: 0 }));
 });
 
+test('area (A6): at least 1 m², two decimals at most, the upper bound unchanged', async () => {
+  const { parseArea } = await import('../js/format.js');
+  for (const [text, value] of [['1', 1], ['1,00', 1], ['1.01', 1.01], ['1,01', 1.01], ['1,5', 1.5], ['100000', 100000], ['100 000,00', 100000]]) {
+    assert.equal(parseArea(text), value, text);
+  }
+  for (const bad of ['0', '0,5', '0.99', '0,99', '0,999', '1,001', '100000,01', '100001', '1;5', '1e0', '—']) assert.equal(parseArea(bad), null, bad);
+  const a = { service: 'interior' };
+  for (const ok of [1, 1.01, 99.99, 100000]) assert.ok(done('areaM2', { ...a, areaM2: ok }), String(ok));
+  // a draft saved before the minimum (e.g. 0.5 m²) is not complete, so the screen is asked again
+  for (const old of [0.01, 0.5, 0.99, 100000.01]) assert.ok(!done('areaM2', { ...a, areaM2: old }), String(old));
+  const answers = { service: 'interior', spaceType: 'apartment', 'purpose@home': 'residence', areaM2: 0.5 };
+  assert.equal(flow.firstIncomplete(content, answers), 'areaM2');
+});
+
 test('"Այլ" needs the text; stale text of a deselected option is dropped', () => {
   const a = { service: 'interior', spaceType: 'other' };
   assert.ok(!done('spaceType', a));

@@ -9,7 +9,7 @@ const row = (k) => `| \`${k}\` | ${cell(hy[k])} | ${cell(ru[k])} | ${cell(en[k])
 const head = '| Key | ՀՅ | РУ | EN |\n|---|---|---|---|';
 
 const KEY_TEXTS = ['gift.note', 'q.prefs.houseNote', 'result.giftIncluded', 'result.giftIntro',
-  'result.fee', 'result.feeFrom', 'result.note', 'result.noteFrom', 'confirm.title', 'contact.failed', 'contact.privacy',
+  'result.fee', 'result.feeFrom', 'result.priceNote', 'result.extraSpecialists', 'result.noteFrom', 'reach.copy',
   'q.payment.subtitle'];
 
 const SECTIONS = [
@@ -22,8 +22,7 @@ const SECTIONS = [
   ['Preferences · screens 18–21', /^q\.(prefs|cladding|style|colors|furniture)\./],
   ['Screen 22 · payment', /^q\.payment\./],
   ['Result screen', /^(result|gift|design|_TODO)/],
-  ['Contact screen', /^contact\./],
-  ['Confirmation screen', /^confirm\./]
+  ['Result screen · copy answers and contact links', /^reach\./]
 ];
 
 const keys = Object.keys(hy).filter((k) => !k.startsWith('mail.') && !k.startsWith('type.short.'));
@@ -35,10 +34,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 
 \`{fee}\`, \`{payment}\`, \`{item}\` are filled in by the site; keep them as they are.
 
-The email to you is always in Armenian, so the \`mail.*\` and \`type.short.*\` texts exist only in \`hy.json\`
-and are not listed here.
-
-## Check these first (gift condition, result, confirmation)
+## Check these first (gift condition, result)
 
 ${head}
 ${KEY_TEXTS.map(row).join('\n')}

@@ -1,5 +1,7 @@
 // Navigation and branching. Pure functions only (no DOM), so they can be unit-tested in Node.
 
+import { AREA_MIN, AREA_MAX } from './format.js';
+
 export const SKIPPED = '__skipped';
 export const RESULT = 'result';
 
@@ -195,7 +197,8 @@ export function isComplete(content, spec, answers) {
       return !needsText || filled(answers[key + ':text']);
     }
     case 'area':
-      return isPositive(value) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
+      // 1 m² to 100 000 m², two decimals at most; an older draft with less than 1 m² is asked again
+      return isPositive(value) && value >= AREA_MIN && value <= AREA_MAX && Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
     case 'numberFlags':
       return !!value && (!!value.flag || isPositive(value.value));
     case 'budget':
