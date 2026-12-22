@@ -32,17 +32,22 @@ const base = (type, pkg, extra = {}) => ({
   ...(pkg ? { package: pkg } : {}), ...extra
 });
 
-test('content: the interior concept goes with Առանձնատուն and the three packages; it is included, not a gift', () => {
+test('content: the interior concept goes with Առանձնատուն and the three packages; it is called a gift', () => {
   assert.deepEqual(content.result.giftTypes, ['house']);
   assert.deepEqual(content.result.giftPackages, ['architecture', 'full', 'supervision']);
   assert.deepEqual(giftPackageOptions(content).map((o) => o.label), ['package.architecture', 'package.full', 'package.supervision']);
   assert.equal(content.result.giftIncluded.items.length, 7);
-  assert.equal(dicts.hy['gift.note'], 'Ինտերիերի կոնցեպտը ներառված է երեք փաթեթում։');
-  assert.equal(dicts.ru['gift.note'], 'Концепция интерьера входит в три пакета.');
-  assert.equal(dicts.en['gift.note'], 'The interior concept is included in three packages.');
-  // no site text promises a gift, something free or congratulates
+  assert.equal(dicts.hy['gift.note'], 'Ինտերիերի դիզայնի կոնցեպտը նվեր');
+  assert.equal(dicts.ru['gift.note'], 'Концепция дизайна интерьера — в подарок');
+  assert.equal(dicts.en['gift.note'], 'Interior design concept as a gift');
+  assert.equal(dicts.hy['result.giftTitle'], 'Ինտերիերի դիզայնի կոնցեպտը նվեր տվյալ փաթեթում');
+  // only the texts about the interior concept say gift; nothing is called free, nobody is congratulated
+  const giftKeys = ['gift.note', 'result.giftTitle', 'result.giftConditions', 'result.giftCopy'];
   for (const lang of ['hy', 'ru', 'en']) {
-    for (const [k, v] of Object.entries(dicts[lang])) assert.ok(!/նվեր|անվճար|շնորհավոր|подар|бесплатн|поздравл|\bgift\b|\bfree\b|congrat/i.test(v), `${lang}.${k}: ${v}`);
+    for (const [k, v] of Object.entries(dicts[lang])) {
+      assert.equal(/նվեր|подар|\bgift\b/i.test(v), giftKeys.includes(k), `${lang}.${k}: ${v}`);
+      assert.ok(!/անվճար|շնորհավոր|бесплатн|поздравл|\bfree\b|congrat/i.test(v), `${lang}.${k}: ${v}`);
+    }
   }
 });
 

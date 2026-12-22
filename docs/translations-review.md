@@ -9,7 +9,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Ինտերիերի կոնցեպտը ներառված է երեք փաթեթում։ | Концепция интерьера входит в три пакета. | The interior concept is included in three packages. |
+| `gift.note` | Ինտերիերի դիզայնի կոնցեպտը նվեր | Концепция дизайна интерьера — в подарок | Interior design concept as a gift |
 | `q.prefs.houseNote` | **MISSING** | **MISSING** | **MISSING** |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
 | `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
@@ -232,7 +232,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 
 | Key | ՀՅ | РУ | EN |
 |---|---|---|---|
-| `gift.note` | Ինտերիերի կոնցեպտը ներառված է երեք փաթեթում։ | Концепция интерьера входит в три пакета. | The interior concept is included in three packages. |
+| `gift.note` | Ինտերիերի դիզայնի կոնցեպտը նվեր | Концепция дизайна интерьера — в подарок | Interior design concept as a gift |
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
 | `result.feeBetween` | Նախագծման նախնական սակագին՝ {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: {fee}–{max} драмов/м² | Preliminary design rate: {fee}–{max} AMD/m² |
@@ -246,10 +246,10 @@ To change a text, edit the JSON file of that language (same key), then run the c
 | `result.payment` | Վճարման նախընտրություն՝ {payment} | Предпочтение по оплате: {payment} | Payment preference: {payment} |
 | `result.changePayment` | Փոխել | Изменить | Change |
 | `result.giftIncluded` | Ի՞նչ է ներառված | Что входит? | What's included? |
-| `result.giftTitle` | Ինտերիերի կոնցեպտը ներառված է այս փաթեթում և տրամադրվում է ամբողջական վճարումից հետո։ | Концепция интерьера входит в этот пакет и предоставляется после полной оплаты. | The interior concept is included in this package and delivered after full payment. |
+| `result.giftTitle` | Ինտերիերի դիզայնի կոնցեպտը նվեր տվյալ փաթեթում | Концепция дизайна интерьера — в подарок в этом пакете | Interior design concept as a gift with this package |
 | `result.giftIntro` | ՁԵՐ նշած նախասիրությունների հիման վրա. | На основе указанных вами предпочтений: | Based on the preferences you indicated: |
-| `result.giftConditions` | Ինտերիերի կոնցեպտը ներառված է այս փաթեթներում և տրամադրվում է ամբողջական վճարումից հետո. | Концепция интерьера входит в эти пакеты и предоставляется после полной оплаты: | The interior concept is included in these packages and delivered after full payment: |
-| `result.giftCopy` | Ներառված է՝ ինտերիերի կոնցեպտ, տրամադրվում է ամբողջական վճարումից հետո | Включено: концепция интерьера, предоставляется после полной оплаты | Included: interior concept, delivered after full payment |
+| `result.giftConditions` | Ինտերիերի դիզայնի կոնցեպտը նվեր հետևյալ փաթեթներում. | Концепция дизайна интерьера — в подарок в следующих пакетах: | Interior design concept as a gift with these packages: |
+| `result.giftCopy` | Նվեր՝ ինտերիերի դիզայնի կոնցեպտ | Подарок: концепция дизайна интерьера | Gift: interior design concept |
 | `gift.item.moodboard` | մուդբորդ (moodboard) | мудборд (moodboard) | moodboard |
 | `gift.item.furnitureDrawing` | կահույքի գծագիր՝ ընդհանուր չափերով | чертёж мебели с общими размерами | furniture drawing with overall dimensions |
 | `gift.item.furnitureExamples` | կահույքի օրինակներ | примеры мебели | furniture examples |

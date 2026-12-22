@@ -81,7 +81,7 @@ export function renderResult(ctx) {
     ? h('ul', null, includes.map((i) => h('li', { class: i.bold ? 'is-bold' : null }, t(i.label))))
     : null;
 
-  // gift: the interior concept is included, and its 7 items; conditions: only the packages that include it
+  // gift: the interior concept as a gift, and its 7 items; conditions: only the packages it comes with
   const giftCard = gift
     ? h('div', { class: 'gift accent-card', id: 'gift', 'data-gift': state },
         h('p', { class: 'gift-title' }, t('result.giftTitle')),
