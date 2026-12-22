@@ -273,7 +273,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 | `reach.call` | Զանգահարել | Позвонить | Call |
 | `reach.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
 | `reach.viber` | Viber | Viber | Viber |
-| `reach.email` | Էլեկտրոնային փոստ | Эл. почта | Email |
+| `reach.email` | Էլ․ հասցե | Эл. почта | Email |
 
 ## Other
 

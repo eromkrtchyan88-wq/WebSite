@@ -1267,6 +1267,15 @@ const scenarios = [
     await page.clock.runFor(11000);
     s = await look(); assert.deepEqual([s.label, s.note, s.fallback], [t('reach.copy'), '', true], 'no success shown later');
   }],
+  ['23 A10: the Armenian email button says «Էլ․ հասցե»; Russian and English and the link unchanged', async (H, page) => {
+    await openResult(page, H, READY);
+    const email = () => page.evaluate(() => { const a = document.querySelector('[data-contact="email"]'); return { text: a.textContent, href: a.getAttribute('href') }; });
+    const hy1 = await email();
+    assert.equal(hy1.text, 'Էլ․ հասցե');
+    assert.ok(hy1.href.startsWith('mailto:'));
+    await switchLang(page, LANG_LABEL.ru); assert.deepEqual(await email(), { text: 'Эл. почта', href: hy1.href });
+    await switchLang(page, LANG_LABEL.en); assert.deepEqual(await email(), { text: 'Email', href: hy1.href });
+  }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');
     await H.expectScreen('type');
