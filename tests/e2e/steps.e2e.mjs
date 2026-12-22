@@ -72,9 +72,4 @@ await ok('normal: only list names, once each, no cookie, referrer or address', a
 await Promise.all([['block'], ['500'], ['hang'], ['ok', 'blocked']].map((m) => ok(`counter ${m.join(' / steps.js ')}: same result, no errors`, async () => {
   for (const service of ['architecture', 'interior']) { const x = await open(...m); assert.equal(await walk(x.page, service), fees[service]); assert.deepEqual(x.errors, []); if (m[1]) assert.equal(x.sent.length, 0); await x.context.close(); }
 })));
-await ok('privacy sentence in three languages', async () => {
-  const x = await open('ok'); await x.page.waitForSelector('.lang-btn');
-  for (const l of ['hy', 'ru', 'en']) { await x.page.click(`.lang-btn[lang="${l}"]`); const txt = JSON.parse(readFileSync(new URL(`../../content/i18n/${l}.json`, import.meta.url), 'utf8')); await x.page.waitForFunction((s) => document.body.textContent.includes(s), txt['privacy.info.2']); }
-  await x.context.close();
-});
 console.log('fees', fees); await browser.close(); server.close(); process.exit(failed ? 1 : 0);

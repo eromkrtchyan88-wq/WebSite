@@ -370,10 +370,5 @@
   "reach.call": "Call",
   "reach.whatsapp": "WhatsApp",
   "reach.viber": "Viber",
-  "reach.email": "Email",
-  "privacy.note": "The price is calculated on your device. Your answers are not sent to us automatically. If your browser allows local storage, you can resume in the same browser for 24 hours after your last change. Please don’t enter personal information.",
-  "privacy.infoTitle": "How data is used",
-  "privacy.info.1": "To let you resume in the same browser, the site saves your language, current step, answers and the time of your last change on your device. After 24 hours, the draft is deleted at the next check. To delete it sooner, start over and confirm deletion.",
-  "privacy.info.2": "To deliver and protect the site, Cloudflare processes technical data, including your IP address, the requested URL, the time of the request and browser information. Processing may take place outside Armenia. The site counts only the total number of steps reached, without your answers or personal data.",
-  "privacy.info.3": "You can see the price without providing contact details. A contact link may open an external service whose terms apply when it opens. You choose what to send. We use the information you provide to answer your inquiry and keep it only as long as needed for that purpose, unless the law requires otherwise. We cannot reply without a way to reach you. To access, correct or delete your data, stop processing or withdraw consent, email {email}. You can also contact the competent authority or a court."
+  "reach.email": "Email"
 }

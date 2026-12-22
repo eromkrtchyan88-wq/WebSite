@@ -6,7 +6,7 @@ import { loadState, saveState, setAnswer, clearOldKeys, isExpired } from './stat
 import { createI18n } from './i18n.js';
 import { fetchJson, LOAD_TEXTS } from './load.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
-import { renderResult, disclosure } from './result.js';
+import { renderResult } from './result.js';
 import { renderInteriorResult } from './interior-result.js';
 
 // Services whose result page exists (no other service can open the result screen).
@@ -85,12 +85,7 @@ function render(opts = {}) {
   const ctx = makeCtx(null);
   document.documentElement.lang = state.lang;
   document.title = t('app.title');
-  // the privacy notice and how data is used: only on the first screen, after its form
-  const first = state.screen === content.screens[0].id;
-  const note = first ? h('p', { class: 'privacy-note' }, t('privacy.note')) : null;
-  const info = first ? disclosure(t('privacy.infoTitle'),
-    [1, 2, 3].map((n) => h('p', null, t('privacy.info.' + n, { email: CONFIG.contacts.email }))), 'privacy-info', ' privacy-info') : null;
-  root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main, note, info));
+  root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main));
 
   countStep();
 
