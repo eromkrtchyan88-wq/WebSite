@@ -4,6 +4,7 @@ import { CONFIG } from './config.js';
 import * as flow from './flow.js';
 import { loadState, saveState, setAnswer, clearOldKeys, isExpired } from './state.js';
 import { createI18n } from './i18n.js';
+import { fetchJson, LOAD_TEXTS } from './load.js';
 import { h, renderHeader, renderQuestion } from './ui.js';
 import { renderResult } from './result.js';
 import { renderInteriorResult } from './interior-result.js';
@@ -19,6 +20,8 @@ let state;
 let view = {};            // transient UI state for the current screen (not saved)
 let changeListeners = [];
 let advancing = false;
+let langSeq = 0;          // the latest language choice; an answer for an older one is dropped
+let langRetry = null;     // the language whose file failed to load; its retry button is in the header
 
 // Keeps the progress. The 24-hour limit counts from the last real change of an answer (setAnswer),
 // so opening, reloading, moving between screens or changing the language does not extend it.
@@ -53,6 +56,8 @@ function makeCtx(spec) {
     goTo,
     getView: () => view,
     setLang,
+    langRetry,
+    retryLabel: (LOAD_TEXTS[state.lang] || LOAD_TEXTS.hy).retry,
     restart,
     getState: () => state
   };
@@ -108,10 +113,29 @@ function goBack() {
   if (prev) goTo(prev);
 }
 
+// A language whose file cannot be loaded keeps the current language, its active button and the
+// answers, and shows only a retry button (in the current language) that asks for that language again.
 async function setLang(lang) {
-  if (!CONFIG.languages.includes(lang) || lang === state.lang) return;
-  t = await createI18n(lang);
+  if (!CONFIG.languages.includes(lang)) return;
+  const seq = ++langSeq;
+  if (lang === state.lang) {
+    if (langRetry) { langRetry = null; render({ keepScroll: true, focus: `.lang-btn[lang="${lang}"]` }); }
+    return;
+  }
+  let next;
+  try {
+    next = await createI18n(lang);
+  } catch (err) {
+    if (seq !== langSeq) return;
+    console.warn(err);
+    langRetry = lang;
+    render({ keepScroll: true, focus: '#lang-retry' });
+    return;
+  }
+  if (seq !== langSeq) return;
+  t = next;
   state.lang = lang;
+  langRetry = null;
   save();
   render({ keepScroll: true, focus: `.lang-btn[lang="${lang}"]` });
 }
@@ -123,9 +147,10 @@ function restart() {
   render();
 }
 
+let watching = false;
+
 async function boot() {
-  const res = await fetch('content/questions.json', { cache: 'no-cache' });
-  content = await res.json();
+  content = await fetchJson('content/questions.json');
 
   clearOldKeys(storageKey);
   const stored = loadState(storageKey, CONFIG.storageMaxAgeMs);
@@ -151,6 +176,8 @@ async function boot() {
 
   // answers left for longer than the limit are cleared, also when the tab stays open:
   // checked every minute and at once when a hidden or sleeping page comes back
+  if (watching) return;
+  watching = true;
   const expire = () => {
     if (!isExpired(state, CONFIG.storageMaxAgeMs)) return;
     loadState(storageKey, CONFIG.storageMaxAgeMs); // removes only an expired or broken record, nothing else
@@ -164,7 +191,35 @@ async function boot() {
   setInterval(expire, 60 * 1000);
 }
 
-boot().catch((err) => {
-  console.error(err);
-  root.textContent = 'Error loading the page. Please reload.';
-});
+// The language for the load error: the saved one if it can be read, else the default.
+function savedLang() {
+  try {
+    const s = JSON.parse(localStorage.getItem(storageKey));
+    if (s && CONFIG.languages.includes(s.lang)) return s.lang;
+  } catch (e) { /* the default below */ }
+  return CONFIG.languages[0];
+}
+
+// The first load failed or took longer than 15 s: a short message and a retry button.
+function showLoadError(err) {
+  console.warn(err);
+  const lang = savedLang();
+  const text = LOAD_TEXTS[lang] || LOAD_TEXTS.hy;
+  document.documentElement.lang = lang;
+  const retry = h('button', {
+    type: 'button', class: 'btn btn-primary', id: 'load-retry',
+    onclick: () => {
+      retry.disabled = true;
+      root.replaceChildren(h('div', { class: 'loading', role: 'status' }, '…'));
+      start();
+    }
+  }, text.retry);
+  root.replaceChildren(h('div', { class: 'load-error', role: 'alert' }, h('p', { id: 'load-error' }, text.error), retry));
+  retry.focus();
+}
+
+function start() {
+  boot().catch(showLoadError);
+}
+
+start();

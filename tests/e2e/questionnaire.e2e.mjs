@@ -1276,6 +1276,123 @@ const scenarios = [
     await switchLang(page, LANG_LABEL.ru); assert.deepEqual(await email(), { text: 'Эл. почта', href: hy1.href });
     await switchLang(page, LANG_LABEL.en); assert.deepEqual(await email(), { text: 'Email', href: hy1.href });
   }],
+  // ---- loading with a 15 s limit and a retry (fix plan A11–A12) ----
+  ['24 A11: first load 500 → message and retry in the saved language; the retry loads the page', async (H, page) => {
+    await H.expectScreen('service');
+    for (const [lang, file] of [['hy', 'questions.json'], ['ru', 'ru.json'], ['en', 'hy.json']]) {
+      await page.evaluate((l) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), lang: l, screen: 'service', answers: {} })), lang);
+      let fail = true;
+      await page.route('**/content/**/' + file, (route) => (fail ? route.fulfill({ status: 500, body: 'error' }) : route.continue()));
+      await page.route('**/content/' + file, (route) => (fail ? route.fulfill({ status: 500, body: 'error' }) : route.continue()));
+      await page.reload();
+      await page.waitForSelector('#load-error');
+      const L = { hy: ['Չհաջողվեց բեռնել էջը։', 'Կրկին փորձել'], ru: ['Не удалось загрузить страницу.', 'Повторить'], en: ['The page couldn’t load.', 'Try again'] }[lang];
+      assert.equal(await page.textContent('#load-error'), L[0], `${lang} ${file}`);
+      assert.equal(await page.textContent('#load-retry'), L[1]);
+      assert.equal(await page.getAttribute('html', 'lang'), lang);
+      assert.ok(await page.evaluate(() => document.activeElement.id === 'load-retry'));
+      // a second failure keeps the message; then the files load
+      await page.click('#load-retry'); await page.waitForSelector('#load-error');
+      fail = false;
+      await page.click('#load-retry');
+      await H.expectScreen('service');
+      assert.equal(await page.getAttribute('html', 'lang'), lang);
+      assert.equal(await page.locator('#load-error').count(), 0);
+      await page.unroute('**/content/**/' + file); await page.unroute('**/content/' + file);
+    }
+  }],
+  ['24 A11: no answer within 15 s → the retry message; nothing before 15 s', async (H, page) => {
+    await H.expectScreen('service');
+    await page.clock.install();
+    const held = [];
+    await page.route('**/content/questions.json', (route) => { held.push(route); });
+    await page.reload();
+    await page.waitForSelector('.loading');
+    await page.clock.runFor(14900);
+    assert.equal(await page.locator('#load-error').count(), 0, 'still waiting at 14.9 s');
+    await page.clock.runFor(200);
+    await page.waitForSelector('#load-error');
+    assert.equal(await page.textContent('#load-error'), 'Չհաջողվեց բեռնել էջը։');
+    await page.unroute('**/content/questions.json');
+    for (const r of held) await r.abort().catch(() => {});
+    await page.click('#load-retry');
+    await H.expectScreen('service');
+  }],
+  ['24 A12: a language file 500 or 15 s late keeps the language, its button and the answers; retry asks for that language', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '800');
+    const look = () => page.evaluate(() => ({
+      lang: document.documentElement.lang, active: document.querySelector('.lang-btn[aria-pressed="true"]').getAttribute('lang'),
+      retry: document.querySelector('#lang-retry') ? document.querySelector('#lang-retry').textContent : null,
+      value: document.querySelector('#num').value, title: document.querySelector('h1').textContent,
+      saved: JSON.parse(localStorage.getItem('design-questionnaire.v2')).lang
+    }));
+    let fail = true;
+    await page.route('**/content/i18n/en.json', (route) => (fail ? route.fulfill({ status: 500, body: 'error' }) : route.continue()));
+    await page.locator('.lang-btn', { hasText: 'EN' }).click();
+    await page.waitForSelector('#lang-retry');
+    assert.deepEqual(await look(), { lang: 'hy', active: 'hy', retry: 'Կրկին փորձել', value: '800', title: t('q.land.title'), saved: 'hy' });
+    assert.ok(await page.evaluate(() => document.activeElement.id === 'lang-retry'));
+    assert.equal(await page.locator('[role="alert"], .load-error').count(), 0, 'only the retry button, no message');
+    // the retry fails again, then works and asks for English, not another language
+    await page.click('#lang-retry'); await page.waitForTimeout(200); assert.equal((await look()).retry, 'Կրկին փորձել');
+    fail = false;
+    await page.click('#lang-retry');
+    await page.waitForSelector('html[lang="en"]');
+    assert.deepEqual(await look(), { lang: 'en', active: 'en', retry: null, value: '800', title: en['q.land.title'], saved: 'en' });
+    // in Russian, 15 s without an answer for English: the retry in Russian; the current language again removes it
+    await switchLang(page, 'РУ');
+    await page.clock.install();
+    const held = [];
+    await page.route('**/content/i18n/en.json', (route) => { held.push(route); });
+    await page.reload();
+    await H.expectScreen('land');
+    assert.equal((await look()).lang, 'ru');
+    await page.locator('.lang-btn', { hasText: 'EN' }).click();
+    await page.clock.runFor(14900);
+    assert.equal((await look()).retry, null, 'still waiting at 14.9 s');
+    await page.clock.runFor(200);
+    await page.waitForSelector('#lang-retry');
+    assert.deepEqual(await look(), { lang: 'ru', active: 'ru', retry: 'Повторить', value: '800', title: ru['q.land.title'], saved: 'ru' });
+    await page.locator('.lang-btn', { hasText: 'РУ' }).click();
+    await page.waitForFunction(() => !document.querySelector('#lang-retry'));
+    assert.equal((await look()).lang, 'ru');
+    await page.unroute('**/content/i18n/en.json');
+    for (const r of held) await r.abort().catch(() => {});
+  }],
+  ['24 A12: fast switching — a late answer for an older choice never replaces the newer language', async (H, page) => {
+    await start(H, page, 'type.house');
+    await H.expectScreen('land'); await H.type('#num', '650');
+    const held = [];
+    await page.route('**/content/i18n/ru.json', (route) => { held.push(route); });
+    await page.locator('.lang-btn', { hasText: 'РУ' }).click();
+    for (let i = 0; i < 50 && !held.length; i += 1) await page.waitForTimeout(20);
+    await switchLang(page, 'EN');                        // English arrives first
+    assert.equal(await page.textContent('h1'), en['q.land.title']);
+    await held.shift().continue();                       // then the old Russian answer
+    await page.waitForTimeout(400);
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(await page.textContent('h1'), en['q.land.title']);
+    assert.equal(await page.getAttribute('.lang-btn[aria-pressed="true"]', 'lang'), 'en');
+    // Russian late again, then back to the current language before it arrives: stays English
+    await page.unroute('**/content/i18n/ru.json');
+    await page.route('**/content/i18n/ru.json', (route) => { held.push(route); });
+    await page.reload(); await H.expectScreen('land');
+    await page.locator('.lang-btn', { hasText: 'РУ' }).click();
+    for (let i = 0; i < 50 && !held.length; i += 1) await page.waitForTimeout(20);
+    await page.locator('.lang-btn', { hasText: 'EN' }).click();
+    await held.shift().continue();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    // RU → EN → HY quickly, all answering: the last choice wins and the answer is kept
+    await page.unroute('**/content/i18n/ru.json');
+    for (const l of ['РУ', 'EN', 'ՀՅ', 'РУ']) await page.locator('.lang-btn', { hasText: l }).click();
+    await page.waitForSelector('html[lang="ru"]');
+    await page.waitForTimeout(300);
+    assert.equal(await page.getAttribute('html', 'lang'), 'ru');
+    assert.equal(await page.inputValue('#num'), '650');
+    assert.equal((await stored(page)).lang, 'ru');
+  }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');
     await H.expectScreen('type');

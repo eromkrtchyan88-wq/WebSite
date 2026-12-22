@@ -40,7 +40,12 @@ export function renderHeader(ctx) {
         ]))
     : null;
 
-  return h('header', { class: 'top' }, ctx.showProgress ? bar : h('div', { class: 'progress progress-empty' }), h('div', { class: 'topbar' }, langs));
+  // only after a language file failed to load: asks for that language again
+  const retry = ctx.langRetry
+    ? h('button', { type: 'button', class: 'lang-retry', id: 'lang-retry', 'data-lang': ctx.langRetry, onclick: () => ctx.setLang(ctx.langRetry) }, ctx.retryLabel)
+    : null;
+
+  return h('header', { class: 'top' }, ctx.showProgress ? bar : h('div', { class: 'progress progress-empty' }), h('div', { class: 'topbar' }, retry, langs));
 }
 
 function counter(ctx, { value, min = 0, max = 99, label, onChange, id }) {
