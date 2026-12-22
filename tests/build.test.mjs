@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 import { siteFiles, build, checkTarget, ALLOWED } from '../tools/build.mjs';
 
 const walk = (dir, base = '') => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -26,6 +26,21 @@ test('only index.html and the css, js, content and assets files the page uses', 
   assert.deepEqual(files.filter((f) => f.startsWith('assets/illustrations/')), [...named].sort());
 });
 
+test('the link preview image is published, is a 1200 × 630 PNG and its tags are complete', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const og = Object.fromEntries([...html.matchAll(/<meta property="og:([\w:]+)" content="([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(og, {
+    type: 'website', site_name: 'ma Architects', locale: 'hy_AM', url: 'https://ma-architects.pages.dev/',
+    title: 'Նախագծման մոտավոր արժեքը · ma Architects',
+    description: 'Պատասխանեք մի քանի հարցի և տեսեք ճարտարապետական նախագծման կամ ինտերիերի դիզայնի մոտավոր արժեքը։',
+    image: 'https://ma-architects.pages.dev/assets/og.png', 'image:type': 'image/png', 'image:width': '1200', 'image:height': '630', 'image:alt': 'ma Architects'
+  });
+  assert.ok((await siteFiles()).includes('assets/og.png'));
+  const png = readFileSync(new URL('../assets/og.png', import.meta.url));
+  assert.equal(png.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+});
+
 test('two builds give the same files and bytes; the output holds only the listed files', async () => {
   const a = mkdtempSync(join(tmpdir(), 'build-a-'));
   const b = mkdtempSync(join(tmpdir(), 'build-b-'));
@@ -44,5 +59,5 @@ test('two builds give the same files and bytes; the output holds only the listed
 
 test('the build refuses to write over the repository or its folders', () => {
   for (const p of ['.', 'js', 'assets', 'content', 'docs', '..', '/', 'distx']) assert.throws(() => checkTarget(p), /refusing/, p);
-  for (const p of ['dist', 'dist/preview']) assert.ok(checkTarget(p).endsWith(p), p);
+  for (const p of ['dist', 'dist/preview']) assert.ok(checkTarget(p).endsWith(normalize(p)), p);
 });

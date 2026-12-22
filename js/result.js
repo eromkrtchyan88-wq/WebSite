@@ -15,7 +15,7 @@ export function paymentLabel(content, t, value) {
   return t(opt.short || opt.label);
 }
 
-function disclosure(summary, body, id, cls = '', open = false) {
+export function disclosure(summary, body, id, cls = '', open = false) {
   return h('details', { class: 'disclosure' + cls, id, open },
     h('summary', null, summary),
     h('div', { class: 'disclosure-body' }, body));
@@ -66,8 +66,8 @@ export function renderResult(ctx) {
           // area × rate, only with a known area; the copied text uses the same calculation
           total ? h('p', { class: 'fee-total', id: 'fee-total', 'data-total': String(total.total), 'data-total-max': String(total.totalMax || '') },
             totalTitle(t, total)) : null,
-          // the package note, then the rate note; the copied text uses the same list
-          ...feeNotes(content, price).map((k) => h('p', { class: k === chosen.note ? 'fee-extra' : 'fee-note' }, t(k)))
+          // the package notes, then the rate note; the copied text uses the same list
+          ...feeNotes(content, price).map((k) => h('p', { class: k === 'result.unknownNote' ? 'fee-extra' : 'fee-note' }, t(k)))
         ]
       : h('p', { class: 'fee-hint' }, t(cfg.hint)));
 
@@ -81,7 +81,7 @@ export function renderResult(ctx) {
     ? h('ul', null, includes.map((i) => h('li', { class: i.bold ? 'is-bold' : null }, t(i.label))))
     : null;
 
-  // gift: congratulation and its 7 items; conditions: only the packages that include it
+  // gift: the interior concept is included, and its 7 items; conditions: only the packages that include it
   const giftCard = gift
     ? h('div', { class: 'gift accent-card', id: 'gift', 'data-gift': state },
         h('p', { class: 'gift-title' }, t('result.giftTitle')),

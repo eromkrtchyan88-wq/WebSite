@@ -32,7 +32,7 @@ test('every text key used in questions.json exists in hy', () => {
   const walk = (o, field) => {
     if (Array.isArray(o)) return o.forEach((x) => walk(x, field));
     if (o && typeof o === 'object') return Object.entries(o).forEach(([k, v]) => walk(v, k));
-    if (typeof o === 'string' && ['title', 'subtitle', 'label', 'example', 'note', 'info', 'badge', 'nextLabel', 'short', 'intro', 'house'].includes(field)) keys.add(o);
+    if (typeof o === 'string' && ['title', 'subtitle', 'label', 'example', 'note', 'notes', 'info', 'badge', 'nextLabel', 'short', 'intro', 'house'].includes(field)) keys.add(o);
   };
   walk(content);
   for (const g of Object.values(content.types)) for (const gr of (g.rooms ? g.rooms.groups : [])) gr.items.forEach((i) => keys.add('room.' + i));
@@ -48,6 +48,13 @@ test('result page: copy and contact texts exist in every language', () => {
     for (const k of ['reach.copy', 'reach.copied', 'reach.call', 'reach.whatsapp', 'reach.viber', 'reach.email']) {
       assert.ok(String(dicts[lang][k] || '').trim(), `${lang}.${k}`);
     }
+  }
+});
+
+test('privacy texts exist in every language and no text has an unfilled [field]', () => {
+  for (const lang of ['hy', 'ru', 'en']) {
+    for (const k of ['privacy.note', 'privacy.infoTitle', 'privacy.info.1', 'privacy.info.2', 'privacy.info.3', 'common.noPersonal']) assert.ok(String(dicts[lang][k] || '').trim(), `${lang}.${k}`);
+    for (const [k, v] of Object.entries(dicts[lang])) assert.ok(!/[[\]]/.test(v), `${lang}.${k}`);
   }
 });
 

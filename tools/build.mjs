@@ -4,7 +4,7 @@
 // Copies only what the page uses, found from its references: index.html, the stylesheet and the
 // fonts it loads (with the font licence), the JavaScript modules imported from js/app.js, the
 // questions and the language files of CONFIG.languages, and the illustrations named in
-// js/illustrations.js. Nothing else of the repository (docs, tests, tools, apps-script, settings,
+// js/illustrations.js, and the link preview image (og:image). Nothing else of the repository (docs, tests, tools, apps-script, settings,
 // README, package.json) is copied. Files are copied byte for byte and listed in a fixed order, so
 // the same commit always gives the same output; the list with SHA-256 sums is printed at the end.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
@@ -25,6 +25,13 @@ export async function siteFiles() {
   const files = new Set(['index.html']);
   const html = read('index.html');
   for (const m of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) if (local(m[1])) files.add(clean(m[1]));
+
+  // the link preview image: its address is absolute, og:url + the path in the repository
+  const og = (name) => (html.match(new RegExp(`<meta property="og:${name}" content="([^"]+)"`)) || [])[1];
+  if (og('image')) {
+    if (!og('url') || !og('image').startsWith(og('url'))) throw new Error('og:image is not under og:url');
+    files.add(clean(og('image').slice(og('url').length)));
+  }
 
   // stylesheets and what they load (fonts); a font folder's licence goes with its fonts
   for (const css of [...files].filter((f) => f.endsWith('.css'))) {

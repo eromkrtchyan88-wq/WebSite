@@ -9,7 +9,7 @@ const row = (k) => `| \`${k}\` | ${cell(hy[k])} | ${cell(ru[k])} | ${cell(en[k])
 const head = '| Key | ՀՅ | РУ | EN |\n|---|---|---|---|';
 
 const KEY_TEXTS = ['gift.note', 'q.prefs.houseNote', 'result.giftIncluded', 'result.giftIntro',
-  'result.fee', 'result.feeFrom', 'result.note', 'result.noteFrom', 'reach.copy',
+  'result.fee', 'result.feeFrom', 'result.priceNote', 'result.extraSpecialists', 'result.noteFrom', 'reach.copy',
   'q.payment.subtitle'];
 
 const SECTIONS = [

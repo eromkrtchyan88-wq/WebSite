@@ -51,7 +51,7 @@ test('architecture: service, every answer, package and the fee, in Armenian', ()
   assert.ok(text.includes(t('q.payment.title')));
   assert.ok(blocks.at(-3).endsWith(`${t('result.package.title')}\n${t('package.architecture')}`));
   // the fee, the total for the 220 m² building (not the 600 m² land plot) and the note, then the gift
-  assert.equal(blocks.at(-2), `${t('result.fee', { fee: `7${NB}000` })}\n${t('i.result.total', { total: `1${NB}540${NB}000` })}\n${t('result.note')}`);
+  assert.equal(blocks.at(-2), `${t('result.fee', { fee: `7${NB}000` })}\n${t('i.result.total', { total: `1${NB}540${NB}000` })}\n${t('result.priceNote')}`);
   assert.equal(blocks.at(-1), t('result.giftCopy'));
   // numbered questions, no interior answers, no contact data
   assert.match(blocks[1], /^2\. /);

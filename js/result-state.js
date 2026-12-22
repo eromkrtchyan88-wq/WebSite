@@ -3,7 +3,7 @@
 // always say the same thing. Pure functions, no DOM. Pass answers of the current path only
 // (flow.activeAnswers).
 
-// 'gift'       Առանձնատուն with a package that includes the gift: congratulation and its 7 items.
+// 'gift'       Առանձնատուն with a package that includes the interior concept: the statement and its 7 items.
 // 'conditions' Առանձնատուն with no package yet or «Դեռ չգիտեմ»: only the packages that include it.
 // 'none'       any other case: nothing about the gift (concept only, other types, interior).
 export function giftState(content, answers) {
@@ -19,15 +19,12 @@ export function giftPackageOptions(content) {
   return content.result.packages.options.filter((o) => content.result.giftPackages.includes(o.value));
 }
 
-// The notes under the architecture fee, as i18n keys: the package note and the rate note.
+// The notes under the architecture fee, as i18n keys: the notes of the package, then why the rate is "from".
 // price is calculateFee(...); null before a package is chosen.
 export function feeNotes(content, price) {
   if (!price) return [];
   const pkg = content.result.packages.options.find((o) => o.value === price.package);
-  return [
-    pkg && pkg.note,
-    price.feeMax ? null : (price.startingFrom ? 'result.noteFrom' : 'result.note')
-  ].filter(Boolean);
+  return [...((pkg && pkg.notes) || []), ...(price.startingFrom && !price.feeMax ? ['result.noteFrom'] : [])];
 }
 
 // The notes under the interior estimate, always shown on the interior result page.

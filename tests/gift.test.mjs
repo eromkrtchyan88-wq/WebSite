@@ -32,14 +32,18 @@ const base = (type, pkg, extra = {}) => ({
   ...(pkg ? { package: pkg } : {}), ...extra
 });
 
-test('content: the gift goes with Առանձնատուն and the three packages; gift.note is unchanged', () => {
+test('content: the interior concept goes with Առանձնատուն and the three packages; it is included, not a gift', () => {
   assert.deepEqual(content.result.giftTypes, ['house']);
   assert.deepEqual(content.result.giftPackages, ['architecture', 'full', 'supervision']);
   assert.deepEqual(giftPackageOptions(content).map((o) => o.label), ['package.architecture', 'package.full', 'package.supervision']);
   assert.equal(content.result.giftIncluded.items.length, 7);
-  assert.equal(dicts.hy['gift.note'], 'Դիզայն-նախագծի կոնցեպտը՝ նվեր։');
-  assert.equal(dicts.ru['gift.note'], 'Концепция дизайн-проекта — в подарок.');
-  assert.equal(dicts.en['gift.note'], 'Design-project concept as a gift.');
+  assert.equal(dicts.hy['gift.note'], 'Ինտերիերի կոնցեպտը ներառված է երեք փաթեթում։');
+  assert.equal(dicts.ru['gift.note'], 'Концепция интерьера входит в три пакета.');
+  assert.equal(dicts.en['gift.note'], 'The interior concept is included in three packages.');
+  // no site text promises a gift, something free or congratulates
+  for (const lang of ['hy', 'ru', 'en']) {
+    for (const [k, v] of Object.entries(dicts[lang])) assert.ok(!/նվեր|անվճար|շնորհավոր|подар|бесплатн|поздравл|\bgift\b|\bfree\b|congrat/i.test(v), `${lang}.${k}: ${v}`);
+  }
 });
 
 test('gift state: Առանձնատուն × 6 package states, every other type gets nothing', () => {
@@ -100,9 +104,9 @@ test('copy: 3 languages × every type × 6 package states — gift and price not
           const total = archTotal(activeAnswers(content, a), price);
           assert.equal(est, [feeTitle(t, price), totalTitle(t, total), ...feeNotes(content, price).map((k) => t(k))].join('\n'), where);
           assert.ok(text.includes('\n\n' + est), where);
-          // the range ("Դեռ չգիտեմ") has no rate note; every other package has exactly one
-          const notes = ['result.note', 'result.noteFrom'].filter((k) => text.includes(t(k)));
-          assert.equal(notes.length, pkg === 'unknown' ? 0 : 1, where);
+          // exactly one price note; the separate fee of the constructor and engineer only with their packages
+          const notes = ['result.priceNote', 'result.extraSpecialists'].filter((k) => text.includes(t(k)));
+          assert.deepEqual(notes, [['full', 'supervision'].includes(pkg) ? 'result.extraSpecialists' : 'result.priceNote'], where);
         }
       }
     }
@@ -118,7 +122,6 @@ test('copy: "I don\'t know" on a priced question gives "starting from" and its n
     const est = estimateText(content, a, t);
     assert.equal(est.split('\n')[0], feeTitle(t, price), lang);
     assert.ok(est.endsWith(t('result.noteFrom')), lang);
-    assert.ok(!est.includes(t('result.note')), lang);
   }
 });
 

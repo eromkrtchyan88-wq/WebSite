@@ -1,5 +1,6 @@
 // Browser walkthrough of the questionnaire paths at 390 × 844 (or 1280 × 800 with --desktop).
-// Needs Playwright with Chromium installed (not a project dependency).
+// Needs Playwright with Chromium installed (not a project dependency); the browser sandbox stays on.
+// E2E_CHROMIUM: path of another installed Chromium.
 // Run: node tests/e2e/questionnaire.e2e.mjs [--desktop] [--shots <dir>]
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -298,7 +299,7 @@ async function readCopy(page) {
   await page.evaluate(() => navigator.clipboard.writeText('—'));
   await page.click('#copy');
   for (let i = 0; i < 50; i += 1) {
-    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const text = await page.evaluate(() => navigator.clipboard.readText().then((x) => x.replace(/\r\n/g, '\n')));
     if (text !== '—') return text;
     await page.waitForTimeout(40);
   }
@@ -323,7 +324,7 @@ async function sameOnScreenAndCopy(page, lang, where) {
   const copy = await readCopy(page);
   const blocks = copy.split('\n\n');
   assert.ok(blocks.includes(s.feeLines.join('\n')), `${where}: fee and notes as on the page\n${s.feeLines.join(' | ')}`);
-  for (const k of ['result.note', 'result.noteFrom', 'i.result.revisions', 'i.result.final', 'result.extraSpecialists', 'result.unknownNote']) {
+  for (const k of ['result.priceNote', 'result.noteFrom', 'i.result.revisions', 'i.result.final', 'result.extraSpecialists', 'result.unknownNote']) {
     assert.equal(copy.includes(d[k]), s.feeLines.includes(d[k]), `${where}: ${k} only when shown`);
   }
   const giftBlock = { gift: d['result.giftCopy'], conditions: [d['result.giftConditions'], ...pkgLabels].join('\n'), none: null }[s.gift];
@@ -661,20 +662,20 @@ const scenarios = [
     await page.evaluate(() => navigator.clipboard.writeText('—'));
     // contact details from an earlier version are dropped when the page opens
     assert.equal((await stored(page)).answers.contact, undefined);
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '—', 'nothing copied by itself');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText().then((x) => x.replace(/\r\n/g, '\n'))), '—', 'nothing copied by itself');
     assert.equal(await page.textContent('#copy'), t('reach.copy'));
     // copy sits right above the contact links
     assert.equal(await page.evaluate(() => document.querySelector('#copy').parentElement.lastElementChild.id), 'contact-links');
     await page.click('#copy');
     await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copied'));
-    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const text = await page.evaluate(() => navigator.clipboard.readText().then((x) => x.replace(/\r\n/g, '\n')));
     const blocks = text.split('\n\n');
     assert.equal(blocks[0], `1. ${t('q.service.title')}\n${t('service.architecture')}`);
     assert.ok(text.includes(`${t('q.type.title')}\n${t('type.house')}`));
     assert.ok(text.includes(`${t('q.location.title')}\n${t('region.kotayk')}, Ծաղկաձոր`));
     assert.ok(text.includes(`${t('q.payment.title')}\n${t('q.payment.half')}`));
     assert.ok(text.includes(`${t('result.package.title')}\n${t('package.architecture')}`));
-    assert.equal(blocks.at(-2), `${t('result.fee').replace('{fee}', fmt(7000))}\n${t('i.result.total').replace('{total}', fmt(220 * 7000))}\n${t('result.note')}`);
+    assert.equal(blocks.at(-2), `${t('result.fee').replace('{fee}', fmt(7000))}\n${t('i.result.total').replace('{total}', fmt(220 * 7000))}\n${t('result.priceNote')}`);
     assert.equal(blocks.at(-1), t('result.giftCopy'));
     assert.ok(!text.includes('77 123456'), 'no contact details');
     await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copy'), { timeout: 4000 });
@@ -688,7 +689,7 @@ const scenarios = [
         [d['reach.call'], d['reach.whatsapp'], d['reach.viber'], d['reach.email']]);
       await page.click('#copy');
       await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, d['reach.copied']);
-      const text = await page.evaluate(() => navigator.clipboard.readText());
+      const text = await page.evaluate(() => navigator.clipboard.readText().then((x) => x.replace(/\r\n/g, '\n')));
       assert.ok(text.startsWith(`1. ${d['q.service.title']}\n${d['service.interior']}`), label);
       assert.ok(text.includes(`${d['i.areaM2.title']}\n${area} ${d['unit.m2']}`), label);
       assert.ok(text.includes(`${d['i.result.title']}\n${d['i.pkg.i3']}`), label);
@@ -864,7 +865,17 @@ const scenarios = [
       assert.ok(contrast([105, 105, 105], [233, 233, 233]) >= 4.5);
       assert.ok(Math.abs(m.width - m.formWidth) < 1 && Math.abs(m.left - m.formLeft) < 1, 'same width as the form');
       assert.ok(m.hitOk, 'nothing covers it'); assert.ok(!m.fixed, 'no fixed or sticky layer');
-      if (!DESKTOP) assert.ok(m.bottom <= m.vh && m.docH <= m.vh, `fits 390 × 844 without scrolling (${label})`);
+      if (!DESKTOP) assert.ok(m.bottom <= m.vh && m.docH <= m.vh, `fits 390 × 844 without scrolling (${label}): ${m.docH}`);
+      // how data is used: closed at first, opens in place with the three texts and the email of config.js
+      const info = page.locator('#main > p.privacy-note + details#privacy-info');
+      assert.equal(await info.count(), 1);
+      assert.equal(await info.getAttribute('open'), null);
+      assert.equal(await info.locator('summary').textContent(), d['privacy.infoTitle']);
+      await info.locator('summary').click();
+      const email = await page.evaluate(async () => (await import('./js/config.js')).CONFIG.contacts.email);
+      assert.deepEqual(await info.locator('p').allTextContents(), [d['privacy.info.1'], d['privacy.info.2'], d['privacy.info.3'].replace('{email}', email)]);
+      assert.ok(await info.locator('p').last().isVisible());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
     }
     await switchLang(page, 'ՀՅ');
     await H.tap('service.architecture'); await H.expectScreen('type');
@@ -873,6 +884,37 @@ const scenarios = [
     assert.equal(await note().count(), 1, 'back on the first screen');
     await H.tap('service.interior'); await H.expectScreen('spaceType');
     assert.equal(await page.locator('.privacy-note').count(), 0);
+  }],
+  ['31: every free-text field has the "no personal details" line, tied to the field, in the chosen language', async (H, page) => {
+    const check = async (sel) => {
+      for (const [label, d] of [['РУ', ru], ['EN', en], ['ՀՅ', hy]]) {
+        await switchLang(page, label);
+        const m = await page.evaluate((s) => {
+          const i = document.querySelector(s); const p = document.getElementById(i.getAttribute('aria-describedby'));
+          const a = i.getBoundingClientRect(), b = p.getBoundingClientRect();
+          return { text: p.textContent, below: b.top >= a.bottom, inside: b.left >= 0 && b.right <= innerWidth && b.height > 0 };
+        }, sel);
+        assert.deepEqual(m, { text: d['common.noPersonal'], below: true, inside: true }, `${sel} ${label}`);
+      }
+    };
+    const open = async (screen, answers) => {
+      await page.evaluate(([s, a]) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: s, answers: a })), [screen, answers]);
+      await page.reload(); await H.expectScreen(screen);
+    };
+    await open('location', READY); await check('#community');
+    await open('type', { ...READY, type: 'other' }); await check('#opt-text');
+    await open('typeA', { ...READY, type: 'shop' }); await check('#text');
+    await open('rooms', READY); await page.click('#add-space');
+    assert.equal(await page.locator('#custom-name + .field-privacy').textContent(), hy['common.noPersonal']);
+    await open('retained', { ...INTERIOR, retained: 'furniture' }); await check('#extra');
+  }],
+  ['31: Viber, call and WhatsApp use one number and carry no answers', async (H, page) => {
+    await openResult(page, H, READY);
+    const links = Object.fromEntries(await page.$$eval('[data-contact]', (els) => els.map((e) => [e.dataset.contact, e.getAttribute('href')])));
+    const n = links.call.replace('tel:+', '');
+    assert.match(n, /^374\d{8}$/);
+    assert.deepEqual([links.viber, links.whatsapp], [`viber://chat?number=%2B${n}`, `https://wa.me/${n}`]);
+    assert.match(links.email, /^mailto:[^?]+$/);
   }],
   ['privacy notice is not on the result pages', async (H, page) => {
     await openResult(page, H, READY);
@@ -1041,13 +1083,13 @@ const scenarios = [
     assert.ok(await page.getByText(t('incl.viz3d')).isVisible(), 'list stays open when the package changes');
     await pickPackage(page, 'full');
     await checkResultSimple(page, 7000);
-    assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
+    assert.equal(await page.textContent('.fee-note'), t('result.extraSpecialists'));
     assert.equal(await page.locator('#design-included li').count(), 10);
     await pickPackage(page, 'supervision');
     await checkResultSimple(page, 12000);
     assert.equal(await page.locator('#design-included li').count(), 13);
     assert.equal(await page.locator('#design-included li.is-bold').count(), 9);
-    assert.equal(await page.textContent('.fee-extra'), t('result.extraSpecialists'));
+    assert.equal(await page.textContent('.fee-note'), t('result.extraSpecialists'));
     await pickPackage(page, 'unknown');
     assert.equal(await page.textContent('#fee'), t('result.feeBetween').replace('{fee}', fmt(3000)).replace('{max}', fmt(15000)));
     assert.equal(await page.textContent('.fee-extra'), t('result.unknownNote'));
@@ -1303,7 +1345,9 @@ const scenarios = [
   }],
   ['24 A11: no answer within 15 s → the retry message; nothing before 15 s', async (H, page) => {
     await H.expectScreen('service');
+    // the clock stands still from here, so only runFor moves it, however slow the machine is
     await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
     const held = [];
     await page.route('**/content/questions.json', (route) => { held.push(route); });
     await page.reload();
@@ -1342,7 +1386,9 @@ const scenarios = [
     assert.deepEqual(await look(), { lang: 'en', active: 'en', retry: null, value: '800', title: en['q.land.title'], saved: 'en' });
     // in Russian, 15 s without an answer for English: the retry in Russian; the current language again removes it
     await switchLang(page, 'РУ');
+    // the clock stands still from here, so only runFor moves it, however slow the machine is
     await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
     const held = [];
     await page.route('**/content/i18n/en.json', (route) => { held.push(route); });
     await page.reload();
@@ -1425,7 +1471,7 @@ const scenarios = [
 ];
 
 const server = await startStatic(PORT);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ chromiumSandbox: true, executablePath: process.env.E2E_CHROMIUM || undefined });
 let failed = 0;
 for (const [name, fn] of scenarios) if (!(await run(browser, name, fn))) failed += 1;
 await browser.close();

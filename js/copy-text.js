@@ -70,7 +70,7 @@ function answerText(content, spec, key, answers, t, lang) {
 }
 
 // The estimate and the notes under it, exactly as the result page shows them at this moment:
-// architecture: nothing before a package is chosen, else the fee, the package note and the rate note;
+// architecture: nothing before a package is chosen, else the fee, the package notes and the rate note;
 // interior: the total or range once a package is chosen, and the two notes the page always shows.
 export function estimateText(content, answers, t) {
   const a = flow.activeAnswers(content, answers);
