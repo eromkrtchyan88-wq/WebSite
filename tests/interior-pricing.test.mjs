@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { interiorEstimate, interiorRaw } from '../js/interior-pricing.js';
-import { parseArea } from '../js/format.js';
+import { parseArea, AREA_MAX } from '../js/format.js';
 
 const CHECK = [
   [10, 196000, 248000], [15, 280000, 363000], [30, 420000, 608000], [50, 507000, 721000],
@@ -85,7 +85,7 @@ test('i3 and i4 totals equal the exact BigInt result for every hundredth of 0.01
   const RATES = { i3: [20000, 35000], i4: [30000, 50000] };
   let diffs = 0;
   for (let h = 1; h <= 1000000; h += 1) {
-    const S = parseArea(String(h / 100));
+    const S = parseArea(String(h / 100), AREA_MAX, 0.01); // the formula below the 1 m² input minimum too
     for (const pkg of ['i3', 'i4']) {
       const e = interiorEstimate(S, pkg);
       if (e.total !== exact(h, RATES[pkg][0]) || e.totalMax !== exact(h, RATES[pkg][1])) diffs += 1;

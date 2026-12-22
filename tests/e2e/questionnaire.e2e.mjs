@@ -251,6 +251,15 @@ async function openInterior(page, H, extra = {}) {
   await H.expectScreen('result');
 }
 
+// a saved interior draft that opens on the result page (the app decides which screen to show)
+async function openInteriorAt(page, extra) {
+  await page.evaluate((a) => localStorage.setItem('design-questionnaire.v2', JSON.stringify({
+    v: 1, updatedAt: new Date().toISOString(), lang: 'hy', screen: 'result', answers: a
+  })), { ...INTERIOR, ...extra });
+  await page.reload();
+  await page.waitForSelector('[data-screen]');
+}
+
 const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('design-questionnaire.v2')));
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -1126,6 +1135,44 @@ const scenarios = [
     assert.equal(r.screen.gift, 'none');
     assert.ok(r.copy.includes(`${t('q.type.title')}\n${t('type.office')}`));
     assert.ok(!r.copy.includes(`${t('q.type.title')}\n${t('type.house')}`));
+  }],
+  ['23 A6: interior area at least 1 m² with two decimals; an older draft below 1 m² is asked again', async (H, page) => {
+    await H.expectScreen('service');
+    await H.tap('service.interior'); await H.expectScreen('spaceType');
+    await H.tap('i.spaceType.apartment'); await H.expectScreen('purpose');
+    await H.tap('i.purpose.residence'); await H.expectScreen('areaM2');
+    const state = async () => ({
+      error: (await page.locator('#area-error').isHidden()) ? '' : await page.textContent('#area-error'),
+      disabled: await H.btn(t('nav.next')).isDisabled(),
+      invalid: await page.getAttribute('#num', 'aria-invalid')
+    });
+    for (const bad of ['0', '0,99', '0.99', '0,5', 'abc', '1,001', '1;5', '100000,01']) {
+      await H.type('#num', bad);
+      assert.deepEqual(await state(), { error: t('i.areaM2.error'), disabled: true, invalid: 'true' }, bad);
+      assert.equal((await stored(page)).answers.areaM2, null, `${bad} is not stored`);
+    }
+    for (const [text, value] of [['1', 1], ['1,01', 1.01], ['1.01', 1.01], ['1,00', 1], ['100 000', 100000]]) {
+      await H.type('#num', text);
+      assert.deepEqual(await state(), { error: '', disabled: false, invalid: 'false' }, text);
+      assert.equal((await stored(page)).answers.areaM2, value, text);
+    }
+    await H.type('#num', '0,5');
+    for (const lang of ['ru', 'en']) {
+      await switchLang(page, LANG_LABEL[lang]);
+      assert.equal(await page.textContent('#area-error'), DICTS[lang]['i.areaM2.error'], lang);
+    }
+    await switchLang(page, LANG_LABEL.hy);
+    // a draft saved before the minimum: the result page asks for the area again, the old value is shown with the error
+    await openInteriorAt(page, { areaM2: 0.5 });
+    await H.expectScreen('areaM2');
+    assert.equal(await page.inputValue('#num'), '0,5');
+    assert.deepEqual(await state(), { error: t('i.areaM2.error'), disabled: true, invalid: 'true' });
+    await H.type('#num', '1'); await H.next();
+    await H.expectScreen('condition');
+    // with 1 m² the formulas and the rounding are as before
+    await openInteriorAt(page, { areaM2: 1, interiorPackage: 'i4' });
+    await H.expectScreen('result');
+    assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(30000)).replace('{totalMax}', fmt(50000)));
   }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');

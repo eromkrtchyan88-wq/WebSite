@@ -332,7 +332,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 | `i.purpose.banquet` | Բանկետների և միջոցառումների սրահ | Банкетный зал и зал для мероприятий | Banquet and event hall |
 | `i.areaM2.title` | Քանի՞ մ² տարածքի համար է ՁԵԶ անհրաժեշտ դիզայն։ | Для какой площади вам нужен дизайн, в м²? | How many square meters do you need designed? |
 | `i.areaM2.subtitle` | Մուտքագրեք նախագծվող մակերեսը մ²-ով։ Օրինակ՝ 70,5։ | Укажите проектируемую площадь в м². Например: 70,5. | Enter the area to be designed in m². For example: 70.5. |
-| `i.areaM2.error` | Մուտքագրեք դրական թիվ՝ առավելագույնը երկու տասնորդական նիշով։ | Введите положительное число, не более двух знаков после запятой. | Enter a positive number with up to two decimal places. |
+| `i.areaM2.error` | Մուտքագրեք առնվազն 1 մ²՝ առավելագույնը երկու տասնորդական նիշով։ | Введите не менее 1 м², не более двух знаков после запятой. | Enter at least 1 m², with up to two decimal places. |
 | `i.condition.title` | Ի՞նչ վիճակում է այժմ ՁԵՐ տարածքը։ | В каком состоянии сейчас ваше помещение? | What condition is your space in now? |
 | `i.condition.unfinished` | Առանց հարդարման | Без отделки | Unfinished |
 | `i.condition.partial` | Մասնակի հարդարված | С частичной отделкой | Partially finished |

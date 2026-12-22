@@ -76,7 +76,7 @@
   "i.purpose.banquet": "Banquet and event hall",
   "i.areaM2.title": "How many square meters do you need designed?",
   "i.areaM2.subtitle": "Enter the area to be designed in m². For example: 70.5.",
-  "i.areaM2.error": "Enter a positive number with up to two decimal places.",
+  "i.areaM2.error": "Enter at least 1 m², with up to two decimal places.",
   "i.condition.title": "What condition is your space in now?",
   "i.condition.unfinished": "Unfinished",
   "i.condition.partial": "Partially finished",
