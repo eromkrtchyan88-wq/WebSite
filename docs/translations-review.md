@@ -234,6 +234,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 | `result.fee` | Նախագծման նախնական սակագին՝ {fee} դրամ/մ² | Предварительный тариф на проектирование: {fee} драмов/м² | Preliminary design rate: {fee} AMD/m² |
 | `result.feeFrom` | Նախագծման նախնական սակագին՝ սկսած {fee} դրամ/մ²-ից | Предварительный тариф на проектирование: от {fee} драмов/м² | Preliminary design rate: from {fee} AMD/m² |
 | `result.feeBetween` | Նախագծման նախնական սակագին՝ {fee}–{max} դրամ/մ² | Предварительный тариф на проектирование: {fee}–{max} драмов/м² | Preliminary design rate: {fee}–{max} AMD/m² |
+| `result.totalFrom` | ՁԵՐ նախագծի նախնական արժեքը՝ սկսած {total} դրամից։ | Предварительная стоимость вашего проекта: от {total} драмов. | Estimated cost of your design project: from {total} AMD. |
 | `result.package.title` | Ի՞նչ է ՁԵԶ պետք։ | Что вам нужно? | What do you need? |
 | `result.package.hint` | Ընտրեք տարբերակ՝ սակագինը տեսնելու համար։ | Выберите вариант, чтобы увидеть тариф. | Choose an option to see the rate. |
 | `result.extraSpecialists` | + կից մասնագետների գնառաջարկ (կոնստրուկտոր, ինժեներ) | + предложение смежных специалистов (конструктор, инженер) | + a quote from the related specialists (structural engineer, engineer) |

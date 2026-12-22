@@ -5,8 +5,8 @@
 import * as flow from './flow.js';
 import { calculateFee } from './pricing.js';
 import { interiorEstimate } from './interior-pricing.js';
-import { formatFee, formatArea, feeTitle } from './format.js';
-import { giftState, giftPackageOptions, feeNotes, INTERIOR_NOTES } from './result-state.js';
+import { formatFee, formatArea, feeTitle, totalTitle } from './format.js';
+import { giftState, giftPackageOptions, feeNotes, INTERIOR_NOTES, archTotal } from './result-state.js';
 
 const filled = (s) => typeof s === 'string' && s.trim() ? s.trim() : '';
 const num = (n) => formatFee(n);
@@ -83,7 +83,8 @@ export function estimateText(content, answers, t) {
   }
   const price = calculateFee(a);
   if (!price) return '';
-  return [feeTitle(t, price), ...feeNotes(content, price).map((k) => t(k))].join('\n');
+  const total = archTotal(a, price);
+  return [feeTitle(t, price), total ? totalTitle(t, total) : null, ...feeNotes(content, price).map((k) => t(k))].filter(Boolean).join('\n');
 }
 
 // The gift as the result page states it: a short line, the packages that include it, or ''.

@@ -32,3 +32,12 @@ export function feeNotes(content, price) {
 
 // The notes under the interior estimate, always shown on the interior result page.
 export const INTERIOR_NOTES = ['i.result.revisions', 'i.result.final'];
+
+// The architecture total: the area of the building to be designed (answer 7, never the land plot)
+// × the rate. A range gives both edges; "starting from" stays. null without a known area or a rate.
+export function archTotal(answers, price) {
+  const area = answers && answers.area;
+  const S = area && !area.flag ? area.value : null;
+  if (!price || !(price.fee > 0) || !(typeof S === 'number' && Number.isFinite(S) && S > 0)) return null;
+  return { total: S * price.fee, totalMax: price.feeMax ? S * price.feeMax : null, startingFrom: price.startingFrom };
+}

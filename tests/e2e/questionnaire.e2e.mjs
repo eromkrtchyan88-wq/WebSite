@@ -674,7 +674,7 @@ const scenarios = [
     assert.ok(text.includes(`${t('q.location.title')}\n${t('region.kotayk')}, Ծաղկաձոր`));
     assert.ok(text.includes(`${t('q.payment.title')}\n${t('q.payment.half')}`));
     assert.ok(text.includes(`${t('result.package.title')}\n${t('package.architecture')}`));
-    assert.equal(blocks.at(-2), `${t('result.fee').replace('{fee}', fmt(7000))}\n${t('result.note')}`);
+    assert.equal(blocks.at(-2), `${t('result.fee').replace('{fee}', fmt(7000))}\n${t('i.result.total').replace('{total}', fmt(220 * 7000))}\n${t('result.note')}`);
     assert.equal(blocks.at(-1), t('result.giftCopy'));
     assert.ok(!text.includes('77 123456'), 'no contact details');
     await page.waitForFunction((x) => document.querySelector('#copy').textContent === x, t('reach.copy'), { timeout: 4000 });
@@ -1173,6 +1173,49 @@ const scenarios = [
     await openInteriorAt(page, { areaM2: 1, interiorPackage: 'i4' });
     await H.expectScreen('result');
     assert.equal(await page.textContent('#fee'), t('i.result.range').replace('{total}', fmt(30000)).replace('{totalMax}', fmt(50000)));
+  }],
+  ['23 A7: architecture total = building area × rate for every package, both edges, "from"; follows changes; none without an area', async (H, page) => {
+    const totalOf = async () => (await page.locator('#fee-total').count()) ? page.textContent('#fee-total') : null;
+    const rate = async () => ({ fee: Number(await page.getAttribute('#fee', 'data-fee')), max: Number(await page.getAttribute('#fee', 'data-max')) || null });
+    for (const lang of ['hy', 'ru', 'en']) {
+      const d = DICTS[lang];
+      const tl = (k, v) => Object.entries(v).reduce((s, [a, b]) => s.split(`{${a}}`).join(b), d[k]);
+      await openResult(page, H, withoutPackage({ ...READY, land: { value: 5000, flag: null } }));
+      if (lang !== 'hy') await switchLang(page, LANG_LABEL[lang]);
+      assert.equal(await totalOf(), null, 'no total before a package');
+      for (const pkg of ['concept', 'architecture', 'full', 'supervision', 'unknown']) {
+        await pickPackage(page, pkg);
+        const r = await rate();
+        const want = r.max ? tl('i.result.range', { total: fmt(220 * r.fee), totalMax: fmt(220 * r.max) }) : tl('i.result.total', { total: fmt(220 * r.fee) });
+        assert.equal(await totalOf(), want, `${lang} ${pkg}`);
+        await sameOnScreenAndCopy(page, lang, `${lang} ${pkg}`);
+      }
+    }
+    // the example of the instruction: 120 m² × 7 000 AMD/m² = 840 000 AMD
+    await openResult(page, H, { ...READY, area: { value: 120, flag: null } });
+    assert.equal(await page.textContent('#fee'), t('result.fee').replace('{fee}', fmt(7000)));
+    assert.equal(await totalOf(), t('i.result.total').replace('{total}', fmt(840000)));
+    // "starting from" stays with the total
+    await openResult(page, H, { ...READY, pool: 'unknown' });
+    const from = await rate();
+    assert.equal(await totalOf(), t('result.totalFrom').replace('{total}', fmt(220 * from.fee)));
+    await sameOnScreenAndCopy(page, 'hy', 'from');
+    // package change in place: the old amount is gone from the page and the copy
+    await openResult(page, H, { ...READY, package: 'supervision' });
+    const old = fmt(220 * (await rate()).fee);
+    await pickPackage(page, 'concept');
+    assert.ok(!(await page.textContent('main')).includes(old));
+    assert.ok(!(await readCopy(page)).includes(old));
+    // back to payment and forward again: the same total
+    const shown = await totalOf();
+    await H.back(); await H.expectScreen('payment');
+    await H.btn(t('q.payment.see')).click(); await H.expectScreen('result');
+    assert.equal(await totalOf(), shown);
+    // the area changed to "I don't know": no total on the page or in the copy, the rate stays
+    await openResult(page, H, { ...READY, area: { value: null, flag: 'unknown' } });
+    assert.equal(await totalOf(), null);
+    const copy = await readCopy(page);
+    assert.ok(!copy.includes(t('i.result.total').split('{total}')[0]) && copy.includes(await page.textContent('#fee')));
   }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');

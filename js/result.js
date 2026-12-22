@@ -3,9 +3,9 @@
 import { h } from './ui.js';
 import { calculateFee } from './pricing.js';
 import { activeAnswers } from './flow.js';
-import { formatFee, feeTitle } from './format.js';
+import { formatFee, feeTitle, totalTitle } from './format.js';
 import { renderReach } from './contact.js';
-import { giftState, giftPackageOptions, feeNotes } from './result-state.js';
+import { giftState, giftPackageOptions, feeNotes, archTotal } from './result-state.js';
 
 // Label shown on the result screen for the chosen payment preference.
 export function paymentLabel(content, t, value) {
@@ -41,6 +41,7 @@ export function renderResult(ctx) {
   const active = activeAnswers(content, answers);
   const price = calculateFee(active);
   const chosen = price && cfg.options.find((o) => o.value === price.package);
+  const total = archTotal(active, price);
 
   // package choice: tapping one shows its fee right below, in place
   const choices = h('div', { class: 'options', role: 'group', 'aria-labelledby': 'q-title' },
@@ -62,6 +63,9 @@ export function renderResult(ctx) {
       ? [
           h('p', { class: 'fee', id: 'fee', 'data-fee': String(price.fee), 'data-max': String(price.feeMax || ''), 'data-from': String(price.startingFrom) },
             feeTitle(t, price)),
+          // area × rate, only with a known area; the copied text uses the same calculation
+          total ? h('p', { class: 'fee-total', id: 'fee-total', 'data-total': String(total.total), 'data-total-max': String(total.totalMax || '') },
+            totalTitle(t, total)) : null,
           // the package note, then the rate note; the copied text uses the same list
           ...feeNotes(content, price).map((k) => h('p', { class: k === chosen.note ? 'fee-extra' : 'fee-note' }, t(k)))
         ]

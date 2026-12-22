@@ -46,3 +46,10 @@ export function feeTitle(t, price) {
   if (price.feeMax) return t('result.feeBetween', { fee, max: formatFee(price.feeMax) });
   return t(price.startingFrom ? 'result.feeFrom' : 'result.fee', { fee });
 }
+
+// The architecture total line for archTotal (result-state.js), with the interior total wording.
+export function totalTitle(t, total) {
+  const n = formatFee(total.total);
+  if (total.totalMax) return t('i.result.range', { total: n, totalMax: formatFee(total.totalMax) });
+  return t(total.startingFrom ? 'result.totalFrom' : 'i.result.total', { total: n });
+}

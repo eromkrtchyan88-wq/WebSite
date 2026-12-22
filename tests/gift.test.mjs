@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { giftState, giftPackageOptions, feeNotes, INTERIOR_NOTES } from '../js/result-state.js';
+import { giftState, giftPackageOptions, feeNotes, INTERIOR_NOTES, archTotal } from '../js/result-state.js';
 import { buildCopyText, estimateText, giftText } from '../js/copy-text.js';
 import { calculateFee } from '../js/pricing.js';
-import { feeTitle } from '../js/format.js';
+import { feeTitle, totalTitle } from '../js/format.js';
 import { activeAnswers } from '../js/flow.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -97,7 +97,8 @@ test('copy: 3 languages × every type × 6 package states — gift and price not
         const est = estimateText(content, a, t);
         if (!price) assert.equal(est, '', where);
         else {
-          assert.equal(est, [feeTitle(t, price), ...feeNotes(content, price).map((k) => t(k))].join('\n'), where);
+          const total = archTotal(activeAnswers(content, a), price);
+          assert.equal(est, [feeTitle(t, price), totalTitle(t, total), ...feeNotes(content, price).map((k) => t(k))].join('\n'), where);
           assert.ok(text.includes('\n\n' + est), where);
           // the range ("Դեռ չգիտեմ") has no rate note; every other package has exactly one
           const notes = ['result.note', 'result.noteFrom'].filter((k) => text.includes(t(k)));

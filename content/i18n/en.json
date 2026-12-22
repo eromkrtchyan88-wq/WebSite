@@ -314,6 +314,7 @@
   "result.fee": "Preliminary design rate: {fee} AMD/m²",
   "result.feeFrom": "Preliminary design rate: from {fee} AMD/m²",
   "result.feeBetween": "Preliminary design rate: {fee}–{max} AMD/m²",
+  "result.totalFrom": "Estimated cost of your design project: from {total} AMD.",
   "result.package.title": "What do you need?",
   "result.package.hint": "Choose an option to see the rate.",
   "package.concept": "Concept and 3D visualization only",
