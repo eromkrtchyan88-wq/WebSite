@@ -1,5 +1,5 @@
 // Starts the questionnaire and connects state, flow and UI.
-// Answers stay in the visitor's browser: nothing is sent to any server.
+// Answers stay in the visitor's browser. Only the names of reached steps are counted (js/steps.js).
 import { CONFIG } from './config.js';
 import * as flow from './flow.js';
 import { loadState, saveState, setAnswer, clearOldKeys, isExpired } from './state.js';
@@ -92,10 +92,35 @@ function render(opts = {}) {
     [1, 2, 3].map((n) => h('p', null, t('privacy.info.' + n, { email: CONFIG.contacts.email }))), 'privacy-info', ' privacy-info') : null;
   root.replaceChildren(renderHeader(ctx), h('main', { id: 'main' }, main, note, info));
 
+  countStep();
+
   if (opts.keepScroll) window.scrollTo(0, scrollY);
   else window.scrollTo(0, 0);
   const target = (opts.focus && root.querySelector(opts.focus)) || (opts.focusTitle !== false && root.querySelector('h1'));
   if (target && opts.focusTitle !== false) target.focus({ preventScroll: true });
+}
+
+// Counting is optional: the module is loaded after the page works, only on the published address,
+// and any failure in it is ignored.
+let steps = null;
+function countStep() {
+  try { if (steps) steps.visit(state, !!document.getElementById('fee')); } catch (e) { /* ignored */ }
+}
+function loadSteps(resumed) {
+  const c = CONFIG.counter;
+  if (!c || location.hostname !== c.host) return;
+  const [nav] = performance.getEntriesByType('navigation');
+  const reloaded = !!nav && nav.type !== 'navigate';
+  const saved = { screen: state.screen, answers: { ...state.answers } };
+  const hadPrice = !!document.getElementById('fee');
+  import('./steps.js').then((m) => {
+    steps = m.createSteps({ send: m.sender(c.url), resumed, reloaded });
+    steps.visit(saved, hadPrice);
+    countStep();
+    root.addEventListener('click', (e) => {
+      try { if (e.target.closest('a[data-contact]')) steps.contact(); } catch (err) { /* ignored */ }
+    });
+  }).catch(() => {});
 }
 
 // opts.returnToResult: "Փոխել" on the interior result page; "Առաջ" then returns to the result.
@@ -162,6 +187,8 @@ async function boot() {
   if (!state) state = freshState(defaultLang);
   if (!CONFIG.languages.includes(state.lang)) state.lang = defaultLang;
 
+  const resumed = Object.keys(state.answers).length > 0;
+
   // Progress saved before the service question existed is architectural: keep it where it was.
   if (!state.answers.service && Object.keys(state.answers).length > 0) {
     state.answers.service = 'architecture';
@@ -176,6 +203,7 @@ async function boot() {
 
   t = await createI18n(state.lang);
   render({ focusTitle: false });
+  try { if (!watching) loadSteps(resumed); } catch (e) { /* counting is optional */ }
 
   // answers left for longer than the limit are cleared, also when the tab stays open:
   // checked every minute and at once when a hidden or sleeping page comes back

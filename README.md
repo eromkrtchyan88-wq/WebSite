@@ -1,8 +1,8 @@
 # Design fee questionnaire
 
 A one-question-per-screen questionnaire for visitors from an Instagram ad. It shows an approximate
-**design fee**, calculated in the visitor's browser. The questionnaire is anonymous: nothing is sent
-to any server. On the result page the visitor can copy their answers and contact you by phone,
+**design fee**, calculated in the visitor's browser. The questionnaire is anonymous: no answer is
+sent to any server; the published site counts only the names of the steps reached (`js/steps.js`). On the result page the visitor can copy their answers and contact you by phone,
 WhatsApp, Viber or email.
 
 - Plain static site: HTML, CSS and JavaScript. **The page needs no build step and no framework.**
@@ -300,7 +300,7 @@ check them on a private preview before you connect a domain.
   the last change (`storageMaxAgeMs` in `js/config.js`), and never leave the device. If you change
   the questions a lot, change `storageKey` in `js/config.js` so old saved answers are ignored.
 - No contact details are asked for, and no answers are sent: no Apps Script, Google Sheets, Gmail,
-  analytics, cookies or UTM labels.
+  third-party analytics, cookies or UTM labels.
 - No popups, no `alert()`, no new windows: everything happens on the same page, which works inside
   Instagram's in-app browser.
 - The site uses no images, no external fonts and no tracking scripts.

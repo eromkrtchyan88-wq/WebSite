@@ -18,7 +18,7 @@ const shotsIdx = process.argv.indexOf('--shots');
 const SHOTS = shotsIdx > -1 ? process.argv[shotsIdx + 1] : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-const PORT = 8765;
+const PORT = Number(process.env.E2E_PORT) || 8765;
 const BASE = `http://localhost:${PORT}/`;
 
 function helpers(page, log) {

@@ -15,5 +15,8 @@ export const CONFIG = {
   storageKey: 'design-questionnaire.v2',
 
   // Saved answers are cleared this long after the last change (24 hours).
-  storageMaxAgeMs: 24 * 60 * 60 * 1000
+  storageMaxAgeMs: 24 * 60 * 60 * 1000,
+
+  // Counts of reached steps (js/steps.js), only on this address; remove the block to switch counting off.
+  counter: { host: 'ma-architects.pages.dev', url: 'https://ma-architects-count.ma-architects.workers.dev/c' }
 };

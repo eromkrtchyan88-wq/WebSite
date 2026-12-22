@@ -97,7 +97,7 @@ test('the site sends nothing: no requests to other hosts, no tracking, no forms'
     assert.ok(!/script\.google|googleapis|google-analytics|googletagmanager|gtag\(|fbq\(|facebook\.net/.test(code), f);
     assert.ok(!/utm_/.test(code), f);
     // the only fetch is fetchJson in load.js, and every call loads the site's own files (questions and texts)
-    for (const m of code.matchAll(/(?<![\w.])fetch\(([^,)]*)/g)) assert.ok(f === 'load.js' && m[1] === 'url', `${f}: ${m[0]}`);
+    for (const m of code.matchAll(/(?<![\w.])fetch\(([^,)]*)/g)) assert.ok(['load.js', 'steps.js'].includes(f) && m[1] === 'url', `${f}: ${m[0]}`); // steps.js: see steps.test.mjs
     for (const m of code.matchAll(/fetchJson\(([^,)]*)/g)) if (f !== 'load.js') assert.match(m[1], /^\s*[`'"]content\//, `${f}: ${m[0]}`);
   }
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
