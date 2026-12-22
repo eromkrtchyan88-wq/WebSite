@@ -51,9 +51,10 @@ test('result page: copy and contact texts exist in every language', () => {
   }
 });
 
-test('privacy texts exist in every language and no text has an unfilled [field]', () => {
+test('the "no personal details" line exists in every language, no notice texts are left and no text has an unfilled [field]', () => {
   for (const lang of ['hy', 'ru', 'en']) {
-    for (const k of ['privacy.note', 'privacy.infoTitle', 'privacy.info.1', 'privacy.info.2', 'privacy.info.3', 'common.noPersonal']) assert.ok(String(dicts[lang][k] || '').trim(), `${lang}.${k}`);
+    assert.ok(String(dicts[lang]['common.noPersonal'] || '').trim(), lang);
+    assert.deepEqual(Object.keys(dicts[lang]).filter((k) => k.startsWith('privacy.')), [], lang);
     for (const [k, v] of Object.entries(dicts[lang])) assert.ok(!/[[\]]/.test(v), `${lang}.${k}`);
   }
 });

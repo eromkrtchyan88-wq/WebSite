@@ -521,13 +521,7 @@ body {
 .screen .gift .disclosure { box-shadow: none; }
 .screen .fee-box, .screen .confirm-box { background: #f6f6f6; }
 .screen .question-art { mix-blend-mode: multiply; }
-/* privacy notice: only after the first screen's form; #696969 on #e9e9e9 is 4.52:1 */
-.privacy-note { margin: 12px 0 0; padding: 0; font-size: 13px; line-height: 1.45; font-weight: 400; color: #696969; }
 .field-privacy { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-/* the closed line uses the empty space at the page end, so the first screen still fits a phone */
-.privacy-info { margin: 0 0 -32px; border: 0; color: #696969; }
-.privacy-info summary { min-height: 40px; padding: 0; font-size: 13px; }
-.privacy-info .disclosure-body { padding: 0 0 24px; font-size: 13px; line-height: 1.45; }
 [data-screen="service"] .options-illustrated { grid-template-columns: minmax(0, 1fr); }
 [data-screen="service"] .options-illustrated .option {
   min-height: clamp(150px, 28vh, 250px);
