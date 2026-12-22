@@ -5,7 +5,8 @@ A one-question-per-screen questionnaire for visitors from an Instagram ad. It sh
 to any server. On the result page the visitor can copy their answers and contact you by phone,
 WhatsApp, Viber or email.
 
-- Plain static site: HTML, CSS and JavaScript. **No build step, no framework.**
+- Plain static site: HTML, CSS and JavaScript. **The page needs no build step and no framework.**
+  `npm run build` only copies the files to publish into `dist/` (section 9).
 - Works on GitHub Pages and on any other static hosting, with no changes.
 - Languages: ՀՅ (default) · РУ · EN.
 - The spec, which is the single source of truth, is in [`docs/spec-am.md`](docs/spec-am.md).
@@ -28,6 +29,7 @@ WhatsApp, Viber or email.
 | `apps-script/` | The Google Apps Script of the earlier request version. **No longer used by the site.** |
 | `docs/translations-review.md` | All texts in three languages, side by side |
 | `docs/interior-deploy.md` | Interior release: order, steps, checks and rollback |
+| `tools/build.mjs` | Builds `dist/`, the files to publish (section 9) |
 | `tests/` | Automated tests |
 
 ---
@@ -41,7 +43,7 @@ contacts: {
   phone: '+37491763344',      // "Զանգահարել" (tel:)
   whatsapp: '37491763344',    // WhatsApp (https://wa.me/…), digits only
   viber: '+37491763344',      // Viber (viber://chat?number=…)
-  email: 'amarchstudio1@gmail.com'  // "Էլեկտրոնային փոստ" (mailto:)
+  email: 'amarchstudio1@gmail.com'  // "Էլ․ հասցե" (mailto:)
 },
 ```
 
@@ -205,11 +207,20 @@ To clear saved progress while testing, use the "Սկսել նորից" link, or 
 npm test
 ```
 
-This runs the pricing (architecture and interior), branching, language-completeness, copied-text and
-saved-answers tests, and checks that the site code contacts no other server (no installation
-needed, only Node 18+).
+This runs the unit tests with Node 18+ and needs no installation:
 
-Browser walkthroughs (need Playwright with Chromium installed):
+- pricing (architecture with the project total, interior with the 1 m² minimum and exact rounding),
+  branching, the gift states, language completeness and the copied text;
+- saved answers and the 24-hour limit;
+- loading: the 15-second limit and the retry texts (`js/load.js`);
+- the publish build (`tools/build.mjs`): only site files, the same bytes every time;
+- a check that the site code contacts no other server and loads only its own `content/` files.
+
+Browser walkthroughs (need Playwright with Chromium installed) open the site on a local server and
+go through every screen in ՀՅ, РУ and EN: both services, the result and copied text, the gift
+states, saved answers, the copy note, the contact links (not opened), the load errors and retries
+and fast language switching. Each scenario fails on a page error, a horizontal scroll or any request
+to another server.
 
 ```bash
 node tests/e2e/questionnaire.e2e.mjs
@@ -218,6 +229,8 @@ node tests/e2e/questionnaire.e2e.mjs
 ```bash
 node tests/e2e/questionnaire.e2e.mjs --desktop
 ```
+
+The first runs at phone size (390×844), the second at 1280×800.
 
 ## 7. Publish on GitHub Pages
 
@@ -255,11 +268,30 @@ Nothing in the site needs to change: all paths are relative.
 4. Wait for DNS (minutes to a few hours), then tick **Enforce HTTPS** in Settings → Pages.
 5. Update the link in your Instagram ad.
 
-## 9. Moving to other hosting
+## 9. Build the files to publish (Cloudflare Pages or other hosting)
 
-Upload these files and folders as they are to any static hosting (Netlify, Cloudflare Pages, your
-own server…): `index.html`, `css/`, `js/`, `content/`, and optionally `.nojekyll`. Folders
-`apps-script/`, `docs/`, `tests/`, `tools/` and `package.json` are not needed by the site.
+```bash
+npm run build
+```
+
+This copies into `dist/` only `index.html` and the `css/`, `js/`, `content/` and `assets/` files the
+page loads. It finds them from the page's own references: the stylesheet and its fonts (with the font
+licence), the modules imported from `js/app.js`, `content/questions.json` and one language file per
+language in `js/config.js`, and the illustrations named in `js/illustrations.js`. Docs, tests, tools,
+`apps-script/`, settings, `README.md` and `package.json` are left out.
+
+The files are copied unchanged and in a fixed order. The command lists every file with its SHA-256
+sum and ends with a `build digest`: the same commit always gives the same list and digest. `dist/` is
+not committed (`.gitignore`). To build somewhere else: `node tools/build.mjs <folder>`. The build
+refuses a folder that would overwrite the repository.
+
+To check the output locally, serve only `dist/` (for example `cd dist && python3 -m http.server
+8080`) and open <http://localhost:8080>: the site works, and paths such as `/README.md` or
+`/docs/spec-am.md` answer 404.
+
+For Cloudflare Pages the settings would be: build command `npm run build`, output directory `dist`.
+These settings and Cloudflare's own behaviour (headers, caching, 404 page) have **not been tested**:
+check them on a private preview before you connect a domain.
 
 ## Notes
 

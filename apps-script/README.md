@@ -37,7 +37,7 @@ var SPREADSHEET_ID = '';
 ```
 
 - **RECIPIENT_EMAIL**: leave it empty to receive the emails on the same Google account. To send them
-  somewhere else, write the address between the quotes, e.g. `var RECIPIENT_EMAIL = 'name@gmail.com';`
+  somewhere else, write the address between the quotes, e.g. `var RECIPIENT_EMAIL = 'amarchstudio1@gmail.com';`
 - **SPREADSHEET_ID**: leave it empty, because the script was created from the Sheet in Step 2.
   (Only if you created the script separately: open the Sheet, copy the long part of its address between
   `/d/` and `/edit`, and paste it between the quotes.)
