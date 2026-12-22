@@ -1217,6 +1217,56 @@ const scenarios = [
     const copy = await readCopy(page);
     assert.ok(!copy.includes(t('i.result.total').split('{total}')[0]) && copy.includes(await page.textContent('#fee')));
   }],
+  ['23 A9: after a copy the button says "copied" 2.5 s and the note under it stays 10 s; a new copy restarts; no note on failure', async (H, page) => {
+    // the page clock is paused, so only clock.runFor moves the timers
+    await page.clock.install();
+    await openResult(page, H, READY);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const look = () => page.evaluate(() => {
+      const note = document.querySelector('#copy-status');
+      return { label: document.querySelector('#copy').textContent, note: note.textContent, visible: note.getBoundingClientRect().height > 0,
+        under: document.querySelector('#copy').nextElementSibling === note, role: note.getAttribute('role'), fallback: !!document.querySelector('#copy-fallback') };
+    });
+    const until = async (check) => { for (let i = 0; i < 100; i += 1) { const s = await look(); if (check(s)) return s; await new Promise((r) => setTimeout(r, 20)); } throw new Error('timed out: ' + JSON.stringify(await look())); };
+    let s = await look();
+    assert.deepEqual([s.note, s.visible, s.under, s.role], ['', false, true, 'status'], 'empty and takes no space before a copy');
+    await page.click('#copy');
+    s = await until((x) => x.label === t('reach.copied'));
+    assert.deepEqual([s.note, s.visible, s.under], [t('reach.copiedNote'), true, true]);
+    await page.clock.runFor(2400); assert.equal((await look()).label, t('reach.copied'), 'still copied at 2.4 s');
+    await page.clock.runFor(200); s = await look();
+    assert.deepEqual([s.label, s.note], [t('reach.copy'), t('reach.copiedNote')], 'button back at 2.6 s, note still shown');
+    await page.clock.runFor(7300); assert.equal((await look()).note, t('reach.copiedNote'), 'still shown at 9.9 s');
+    await page.clock.runFor(200); s = await look();
+    assert.deepEqual([s.note, s.visible], ['', false], 'gone at 10.1 s');
+    // a second copy at 6 s restarts both times
+    await page.click('#copy'); await until((x) => x.note === t('reach.copiedNote'));
+    await page.clock.runFor(6000);
+    await page.click('#copy'); await until((x) => x.label === t('reach.copied'));
+    await page.clock.runFor(2400); assert.equal((await look()).label, t('reach.copied'), 'label restarted');
+    await page.clock.runFor(5000); assert.equal((await look()).note, t('reach.copiedNote'), 'note restarted: shown 13.4 s after the first copy');
+    await page.clock.runFor(2700); assert.equal((await look()).note, '', 'gone 10.1 s after the second copy');
+    // the chosen language
+    for (const lang of ['ru', 'en']) {
+      await switchLang(page, LANG_LABEL[lang]);
+      await page.click('#copy'); s = await until((x) => x.label === DICTS[lang]['reach.copied']);
+      assert.equal(s.note, DICTS[lang]['reach.copiedNote'], lang);
+      await page.clock.runFor(10100);
+    }
+    await switchLang(page, LANG_LABEL.hy);
+    // a success, then a failure: the success state is removed and the text is offered for copying by hand
+    await page.click('#copy'); await until((x) => x.note === t('reach.copiedNote'));
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('blocked')) } });
+      document.execCommand = () => false;
+    });
+    await page.click('#copy');
+    s = await until((x) => x.fallback);
+    assert.deepEqual([s.label, s.note, s.visible], [t('reach.copy'), '', false]);
+    assert.ok((await page.inputValue('#copy-fallback')).startsWith(`1. ${t('q.service.title')}`));
+    await page.clock.runFor(11000);
+    s = await look(); assert.deepEqual([s.label, s.note, s.fallback], [t('reach.copy'), '', true], 'no success shown later');
+  }],
   ['screen 1: Առանձնատուն is the highlighted option, no summer house', async (H, page) => {
     await H.expectScreen('service'); await H.tap('service.architecture');
     await H.expectScreen('type');

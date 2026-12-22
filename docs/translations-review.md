@@ -269,6 +269,7 @@ To change a text, edit the JSON file of that language (same key), then run the c
 |---|---|---|---|
 | `reach.copy` | Պատճենել պատասխանները | Скопировать ответы | Copy answers |
 | `reach.copied` | Պատճենված է | Скопировано | Copied |
+| `reach.copiedNote` | Պատասխանները պատճենված են։ Կարող եք դրանք ուղարկել մեզ՝ ստորև նշված կապի միջոցներից որևէ մեկով։ | Ответы скопированы. Вы можете отправить их нам одним из указанных ниже способов связи. | Your answers have been copied. You can send them to us using one of the contact options below. |
 | `reach.call` | Զանգահարել | Позвонить | Call |
 | `reach.whatsapp` | WhatsApp | WhatsApp | WhatsApp |
 | `reach.viber` | Viber | Viber | Viber |

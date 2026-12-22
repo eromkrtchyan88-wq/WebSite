@@ -70,28 +70,40 @@ export async function copyText(text) {
 }
 
 // enabled: false before a package (and so a price) is chosen.
+// After a successful copy the button says "Պատճենված է" for 2.5 s, and the note under it (also read
+// out by screen readers) says for 10 s that the answers can be sent with a contact option below.
+export const COPIED_LABEL_MS = 2500;
+export const COPIED_NOTE_MS = 10000;
 export function renderReach(ctx, { enabled }) {
   const { t } = ctx;
   const label = h('span', null, t('reach.copy'));
-  const status = h('p', { class: 'sr-only', role: 'status', id: 'copy-status' });
-  let timer = null;
+  // always in the page (empty until a copy), so screen readers announce the note when it is filled
+  const status = h('p', { class: 'copy-note', role: 'status', id: 'copy-status' });
+  let labelTimer = null;
+  let noteTimer = null;
+  const clearNote = () => { clearTimeout(noteTimer); status.textContent = ''; };
   const copyBtn = h('button', {
     type: 'button', class: 'btn btn-primary btn-block', id: 'copy', disabled: !enabled,
     onclick: async () => {
       const text = buildCopyText(ctx.content, ctx.answers, t, ctx.lang);
       const ok = await copyText(text);
+      clearTimeout(labelTimer);
       if (ok) {
+        // a repeated copy starts both times again
         label.textContent = t('reach.copied');
-        status.textContent = t('reach.copied');
-        clearTimeout(timer);
-        timer = setTimeout(() => { label.textContent = t('reach.copy'); status.textContent = ''; }, 2500);
+        labelTimer = setTimeout(() => { label.textContent = t('reach.copy'); }, COPIED_LABEL_MS);
+        clearNote();
+        status.textContent = t('reach.copiedNote');
+        noteTimer = setTimeout(clearNote, COPIED_NOTE_MS);
         return;
       }
-      // copying is blocked: show the text selected, so it can be copied by hand
+      // copying is blocked: no success state; show the text selected, so it can be copied by hand
+      label.textContent = t('reach.copy');
+      clearNote();
       let area = document.getElementById('copy-fallback');
       if (!area) {
         area = h('textarea', { id: 'copy-fallback', class: 'input copy-fallback', readonly: true, rows: '8', 'aria-label': t('reach.copy') });
-        copyBtn.after(area);
+        status.after(area);
       }
       area.value = text;
       area.focus();

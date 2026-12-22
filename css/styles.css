@@ -284,6 +284,8 @@ h1:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border
   flex: none; width: 22px; height: 22px;
   fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
+.copy-note { margin: 0; font-size: 15px; line-height: 1.45; }
+.copy-note:empty { position: absolute; }
 .copy-fallback { width: 100%; min-height: 160px; border-radius: var(--radius); resize: vertical; font-size: 14px; }
 .copy-buffer { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
 .field-error { margin: 0; color: var(--error); font-size: 15px; }
