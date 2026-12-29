@@ -40,10 +40,10 @@ The contact links on the result page come from `js/config.js`:
 
 ```js
 contacts: {
-  phone: '+37491763344',      // "Զանգահարել" (tel:)
-  whatsapp: '37491763344',    // WhatsApp (https://wa.me/…), digits only
-  viber: '+37491763344',      // Viber (viber://chat?number=…)
-  email: 'amarchstudio1@gmail.com'  // "Էլ․ հասցե" (mailto:)
+  phone: '+37491590700',      // "Զանգահարել" (tel:)
+  whatsapp: '37491590700',    // WhatsApp (https://wa.me/…), digits only
+  viber: '+37491590700',      // Viber (viber://chat?number=…)
+  email: 'mabureau.studio@gmail.com'  // "Էլ․ հասցե" (mailto:)
 },
 ```
 

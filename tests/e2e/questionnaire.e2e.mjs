@@ -702,10 +702,10 @@ const scenarios = [
       label: a.querySelector('.option-label').textContent, w: a.offsetWidth, h: a.offsetHeight
     })));
     assert.deepEqual(links.map((l) => [l.id, l.href, l.label]), [
-      ['call', 'tel:+37491763344', t('reach.call')],
-      ['whatsapp', 'https://wa.me/37491763344', t('reach.whatsapp')],
-      ['viber', 'viber://chat?number=%2B37491763344', t('reach.viber')],
-      ['email', 'mailto:amarchstudio1@gmail.com', t('reach.email')]
+      ['call', 'tel:+37491590700', t('reach.call')],
+      ['whatsapp', 'https://wa.me/37491590700', t('reach.whatsapp')],
+      ['viber', 'viber://chat?number=%2B37491590700', t('reach.viber')],
+      ['email', 'mailto:mabureau.studio@gmail.com', t('reach.email')]
     ]);
     assert.ok(links.every((l) => l.icon && l.target === null && l.w >= 120 && l.h >= 44), 'icon, same window, tappable size');
     assert.equal(await page.locator('text=Telegram').count(), 0);

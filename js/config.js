@@ -2,10 +2,10 @@
 export const CONFIG = {
   // Contact buttons on the result page. Only links: nothing is sent from the site.
   contacts: {
-    phone: '+37491763344',          // Զանգահարել (tel:)
-    whatsapp: '37491763344',        // WhatsApp (https://wa.me/<number>, digits only)
-    viber: '+37491763344',          // Viber (viber://chat?number=…)
-    email: 'amarchstudio1@gmail.com' // Էլեկտրոնային փոստ (mailto:)
+    phone: '+37491590700',          // Զանգահարել (tel:)
+    whatsapp: '37491590700',        // WhatsApp (https://wa.me/<number>, digits only)
+    viber: '+37491590700',          // Viber (viber://chat?number=…)
+    email: 'mabureau.studio@gmail.com' // Էլեկտրոնային փոստ (mailto:)
   },
 
   // Interface languages shown in the switcher, in this order. The first is the default.
